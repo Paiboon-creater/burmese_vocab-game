@@ -1,0 +1,1240 @@
+// มิงกะลาบา Quiz! — Main Game Engine (2,000 Words / 200 Levels × 10 Words / 10s Timer / Cartoon BGM)
+(function () {
+  const WORDS_PER_LEVEL = 10;
+  const TOTAL_LEVELS = 200;
+  const TIME_LIMIT_MS = 10000; // 10 วินาทีต่อข้อ
+
+  const WORLD_THEMES = [
+    { world: 1, title: "โลกที่ 1: ทักทายและตัวเลขพื้นฐาน", icon: "👋", start: 1, end: 20 },
+    { world: 2, title: "โลกที่ 2: เวลา อากาศ และทิศทาง", icon: "☀️", start: 21, end: 40 },
+    { world: 3, title: "โลกที่ 3: ครอบครัว ผู้คน และอารมณ์", icon: "👨‍👩‍👧‍👦", start: 41, end: 60 },
+    { world: 4, title: "โลกที่ 4: ร่างกาย สุขภาพ และกิจวัตร", icon: "🏥", start: 61, end: 80 },
+    { world: 5, title: "โลกที่ 5: อาหาร ผักผลไม้ และรสชาติ", icon: "🍜", start: 81, end: 100 },
+    { world: 6, title: "โลกที่ 6: บ้าน ของใช้ เสื้อผ้า และสีสัน", icon: "🏠", start: 101, end: 120 },
+    { world: 7, title: "โลกที่ 7: สถานที่ การเดินทาง และซื้อของ", icon: "🚌", start: 121, end: 140 },
+    { world: 8, title: "โลกที่ 8: กริยาที่ใช้บ่อยในชีวิตประจำวัน", icon: "🏃", start: 141, end: 160 },
+    { world: 9, title: "โลกที่ 9: คำคุณศัพท์ สัตว์ และธรรมชาติ", icon: "🐘", start: 161, end: 180 },
+    { world: 10, title: "โลกที่ 10: การทำงาน เทคโนโลยี และวลีฮิต", icon: "🏆", start: 181, end: 200 },
+  ];
+
+  const state = {
+    view: "welcome", // "welcome" | "home" | "quiz" | "result"
+    homeTab: "map", // "map" | "mistakes" | "leaderboard"
+    player: null,
+    leaderboard: { source: "local", rows: [] },
+    loadingLeaderboard: false,
+    quiz: null,
+    selectedAvatar: "🐘",
+    welcomeAvatar: "🐘",
+    worldFilter: 0, // 0 = all worlds
+  };
+
+  let questionTimerInterval = null;
+
+  function getVocab() {
+    return Array.isArray(window.BURMESE_VOCAB_2000) ? window.BURMESE_VOCAB_2000 : [];
+  }
+
+  function shuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function stopQuestionTimer() {
+    if (questionTimerInterval) {
+      clearInterval(questionTimerInterval);
+      questionTimerInterval = null;
+    }
+  }
+
+  function startQuestionTimer() {
+    stopQuestionTimer();
+    const qz = state.quiz;
+    if (!qz || qz.answered) return;
+
+    qz.timeLeftMs = TIME_LIMIT_MS;
+    qz.lastTickSec = 10;
+    const startedAt = Date.now();
+
+    questionTimerInterval = setInterval(() => {
+      if (state.view !== "quiz" || !state.quiz || state.quiz.answered) {
+        stopQuestionTimer();
+        return;
+      }
+
+      const elapsed = Date.now() - startedAt;
+      const remainMs = Math.max(0, TIME_LIMIT_MS - elapsed);
+      state.quiz.timeLeftMs = remainMs;
+
+      const secCeil = Math.ceil(remainMs / 1000);
+      const pct = Math.max(0, Math.min(100, (remainMs / TIME_LIMIT_MS) * 100));
+
+      // Gentle tick sound at 3, 2, 1 seconds left
+      if (secCeil <= 3 && secCeil >= 1 && secCeil !== state.quiz.lastTickSec) {
+        state.quiz.lastTickSec = secCeil;
+        window.SoundFX.tick();
+      }
+
+      // Direct DOM update so buttons never flicker while ticking
+      const badgeEl = document.getElementById("quizTimerBadge");
+      const barEl = document.getElementById("quizTimerBar");
+      const levelClass = secCeil <= 3 ? "danger" : secCeil <= 5 ? "warn" : "";
+
+      if (badgeEl) {
+        badgeEl.textContent = `⏱️ ${(remainMs / 1000).toFixed(1)} วิ`;
+        badgeEl.className = `timer-badge ${levelClass}`;
+      }
+      if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.className = `timer-bar-fill ${levelClass}`;
+      }
+
+      if (remainMs <= 0) {
+        stopQuestionTimer();
+        handleQuestionTimeout();
+      }
+    }, 100);
+  }
+
+  function handleQuestionTimeout() {
+    const qz = state.quiz;
+    if (!qz || qz.answered) return;
+    const current = qz.questions[qz.currentIndex];
+
+    qz.answered = true;
+    qz.selectedIndex = -1;
+    qz.lastCorrect = false;
+    qz.timedOut = true;
+    qz.mascotMood = "oops";
+    qz.missedWords.push(current.word);
+    qz.answeredLog.push({
+      no: qz.currentIndex + 1,
+      word: current.word,
+      status: "timeout",
+    });
+
+    const p = { ...state.player };
+    p.totalAnswered = (p.totalAnswered || 0) + 1;
+    const mistakeSet = new Set(p.mistakes || []);
+    mistakeSet.add(current.word.id);
+    p.mistakes = Array.from(mistakeSet);
+    state.player = window.PlayerStorage.updatePlayer(p);
+
+    window.SoundFX.timeout();
+    render();
+  }
+
+  function getLevelWords(levelNum) {
+    const all = getVocab();
+    const startIdx = (levelNum - 1) * WORDS_PER_LEVEL;
+    return all.slice(startIdx, startIdx + WORDS_PER_LEVEL);
+  }
+
+  function buildChoicesForWord(targetWord) {
+    const all = getVocab();
+    const usedThai = new Set([targetWord.th.trim().toLowerCase()]);
+    const sameCatPool = shuffle(
+      all.filter(
+        (w) =>
+          w.id !== targetWord.id &&
+          w.cat === targetWord.cat &&
+          !usedThai.has(w.th.trim().toLowerCase())
+      )
+    );
+    const distractors = [];
+    for (const w of sameCatPool) {
+      const key = w.th.trim().toLowerCase();
+      if (!usedThai.has(key)) {
+        usedThai.add(key);
+        distractors.push(w);
+        if (distractors.length === 3) break;
+      }
+    }
+
+    if (distractors.length < 3) {
+      const fallbackPool = shuffle(all);
+      for (const w of fallbackPool) {
+        const key = w.th.trim().toLowerCase();
+        if (w.id !== targetWord.id && !usedThai.has(key)) {
+          usedThai.add(key);
+          distractors.push(w);
+          if (distractors.length === 3) break;
+        }
+      }
+    }
+
+    return shuffle([targetWord, ...distractors]).map((w) => ({
+      wordId: w.id,
+      th: w.th,
+      isCorrect: w.id === targetWord.id,
+    }));
+  }
+
+  function startLevelQuiz(levelNum) {
+    const levelWords = getLevelWords(levelNum);
+    if (levelWords.length === 0) return;
+    window.SoundFX.ensureBgm();
+    window.SoundFX.pop();
+    const questions = shuffle(levelWords).map((word) => ({
+      word,
+      options: buildChoicesForWord(word),
+    }));
+    state.quiz = {
+      mode: "level",
+      levelNum,
+      title: `ด่านที่ ${levelNum}`,
+      questions,
+      currentIndex: 0,
+      score: 0,
+      answered: false,
+      timedOut: false,
+      selectedIndex: -1,
+      lastCorrect: false,
+      missedWords: [],
+      answeredLog: [],
+      mascotMood: "happy",
+      newlyUnlocked: false,
+      timeLeftMs: TIME_LIMIT_MS,
+      lastTickSec: 10,
+    };
+    state.view = "quiz";
+    render();
+    startQuestionTimer();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function startMistakeReview() {
+    const all = getVocab();
+    const byId = new Map(all.map((w) => [w.id, w]));
+    const mistakeWords = (state.player.mistakes || [])
+      .map((id) => byId.get(id))
+      .filter(Boolean);
+    if (mistakeWords.length === 0) return;
+
+    window.SoundFX.ensureBgm();
+    window.SoundFX.pop();
+    const picked = shuffle(mistakeWords).slice(0, WORDS_PER_LEVEL);
+    const questions = picked.map((word) => ({
+      word,
+      options: buildChoicesForWord(word),
+    }));
+    state.quiz = {
+      mode: "review",
+      levelNum: null,
+      title: `ทบทวนคำผิด (${picked.length} คำ)`,
+      questions,
+      currentIndex: 0,
+      score: 0,
+      answered: false,
+      timedOut: false,
+      selectedIndex: -1,
+      lastCorrect: false,
+      missedWords: [],
+      answeredLog: [],
+      mascotMood: "happy",
+      newlyUnlocked: false,
+      clearedCount: 0,
+      timeLeftMs: TIME_LIMIT_MS,
+      lastTickSec: 10,
+    };
+    state.view = "quiz";
+    render();
+    startQuestionTimer();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function answerQuestion(optIdx) {
+    const qz = state.quiz;
+    if (!qz || qz.answered) return;
+    stopQuestionTimer();
+
+    const current = qz.questions[qz.currentIndex];
+    const chosen = current.options[optIdx];
+    if (!chosen) return;
+
+    qz.answered = true;
+    qz.timedOut = false;
+    qz.selectedIndex = optIdx;
+    qz.lastCorrect = chosen.isCorrect;
+
+    const p = { ...state.player };
+    p.totalAnswered = (p.totalAnswered || 0) + 1;
+    const mistakeSet = new Set(p.mistakes || []);
+
+    if (chosen.isCorrect) {
+      qz.score += 1;
+      qz.mascotMood = "cheer";
+      qz.answeredLog.push({
+        no: qz.currentIndex + 1,
+        word: current.word,
+        status: "correct",
+      });
+      p.totalCorrect = (p.totalCorrect || 0) + 1;
+      if (qz.mode === "review" && mistakeSet.has(current.word.id)) {
+        mistakeSet.delete(current.word.id);
+        qz.clearedCount = (qz.clearedCount || 0) + 1;
+      }
+      window.SoundFX.correct();
+    } else {
+      qz.mascotMood = "oops";
+      qz.missedWords.push(current.word);
+      qz.answeredLog.push({
+        no: qz.currentIndex + 1,
+        word: current.word,
+        status: "wrong",
+      });
+      mistakeSet.add(current.word.id);
+      window.SoundFX.wrong();
+    }
+
+    p.mistakes = Array.from(mistakeSet);
+    state.player = window.PlayerStorage.updatePlayer(p);
+    render();
+  }
+
+  function nextQuestion() {
+    const qz = state.quiz;
+    if (!qz || !qz.answered) return;
+    stopQuestionTimer();
+    window.SoundFX.pop();
+
+    if (qz.currentIndex + 1 < qz.questions.length) {
+      qz.currentIndex += 1;
+      qz.answered = false;
+      qz.timedOut = false;
+      qz.selectedIndex = -1;
+      qz.lastCorrect = false;
+      qz.mascotMood = "happy";
+      qz.timeLeftMs = TIME_LIMIT_MS;
+      qz.lastTickSec = 10;
+      render();
+      startQuestionTimer();
+      return;
+    }
+
+    // Finish Quiz!
+    const total = qz.questions.length;
+    const passed = qz.mode === "level" && qz.score === total;
+
+    if (qz.mode === "level") {
+      const p = { ...state.player };
+      const prevBest = Number((p.bestScores || {})[qz.levelNum] || 0);
+      p.bestScores = { ...(p.bestScores || {}), [qz.levelNum]: Math.max(prevBest, qz.score) };
+
+      if (passed) {
+        const passedSet = new Set(p.passedLevels || []);
+        passedSet.add(qz.levelNum);
+        p.passedLevels = Array.from(passedSet).sort((a, b) => a - b);
+        if (qz.levelNum >= p.unlockedLevel && qz.levelNum < TOTAL_LEVELS) {
+          p.unlockedLevel = qz.levelNum + 1;
+          qz.newlyUnlocked = true;
+        }
+        qz.mascotMood = "party";
+        window.SoundFX.fanfare();
+        setTimeout(() => window.MascotUI.launchConfetti(), 120);
+      } else {
+        qz.mascotMood = "oops";
+        window.SoundFX.tryAgain();
+      }
+
+      state.player = window.PlayerStorage.updatePlayer(p);
+    } else {
+      qz.mascotMood = qz.score === total ? "party" : "happy";
+      if (qz.score === total) {
+        window.SoundFX.fanfare();
+        setTimeout(() => window.MascotUI.launchConfetti(), 120);
+      } else {
+        window.SoundFX.pop();
+      }
+    }
+
+    state.view = "result";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function refreshLeaderboard() {
+    state.loadingLeaderboard = true;
+    render();
+    state.leaderboard = await window.PlayerStorage.fetchLeaderboard();
+    state.loadingLeaderboard = false;
+    render();
+  }
+
+  function renderTopBar() {
+    const p = state.player;
+    const soundOn = window.SoundFX.isEnabled();
+    const bgmOn = window.SoundFX.isBgmEnabled();
+    return `
+      <header class="top-bar">
+        <button class="brand-btn" data-action="go-home" type="button">
+          <div class="brand-badge">🐘</div>
+          <div>
+            <div class="brand-title">มิงกะลาบา Quiz!</div>
+            <div class="brand-sub">ทายคำศัพท์พม่า 2,000 คำ • 200 ด่าน</div>
+          </div>
+        </button>
+
+        <div class="top-actions">
+          ${
+            state.view !== "welcome"
+              ? `
+                <button class="player-pill" data-action="open-players" type="button" title="สลับผู้เล่นหรือสร้างผู้เล่นใหม่">
+                  <span>${escapeHtml(p.avatar)}</span>
+                  <span>${escapeHtml(p.name)}</span>
+                  <span>▾</span>
+                </button>
+              `
+              : ""
+          }
+
+          <button class="btn btn-sm ${bgmOn ? "btn-pink" : ""}" data-action="toggle-bgm" type="button" title="เปิด/ปิดเพลงดนตรีประกอบคลอเบาๆ">
+            ${bgmOn ? "🎵 เพลงเปิด" : "🎵 ปิดเพลง"}
+          </button>
+
+          <button class="btn btn-sm ${soundOn ? "btn-yellow" : ""}" data-action="toggle-sound" type="button" title="เปิด/ปิดเสียงเอฟเฟกต์">
+            ${soundOn ? "🔊 เอฟเฟกต์" : "🔇 ปิดเสียง"}
+          </button>
+        </div>
+      </header>
+    `;
+  }
+
+  function renderWelcome() {
+    const existingNamed = window.PlayerStorage.loadPlayers().filter((pl) => pl.hasNamed);
+    return `
+      <section class="card card-yellow welcome-card">
+        <div class="mascot-stage" style="margin-bottom:8px;">
+          ${window.MascotUI.renderMascotSVG("happy")}
+        </div>
+        <div class="speech-bubble">มิงกะลาบา! ก่อนเริ่มเล่น พิมพ์ชื่อของคุณก่อนนะ 🐘✨</div>
+        <h1 class="hero-title" style="margin-top:4px;">เกมทายคำศัพท์ภาษาพม่า 2,000 คำ</h1>
+        <p class="hero-desc" style="margin-bottom:16px;">
+          ด่านละ <strong>10 ข้อ</strong> • จับเวลา <strong>10 วินาที/ข้อ</strong> • ตอบถูกครบ <strong>10/10</strong> เพื่อปลดล็อกด่านถัดไป!
+        </p>
+
+        <form id="welcomeForm" style="text-align:left;">
+          <label for="welcomeNameInput" style="display:block; font-size:13.5px; font-weight:900; margin-bottom:6px;">
+            ✏️ พิมพ์ชื่อผู้เล่น (ชื่อเล่น):
+          </label>
+          <input
+            id="welcomeNameInput"
+            class="input-field"
+            type="text"
+            maxlength="24"
+            placeholder="เช่น น้องมิน, พี่บอม, ต้น..."
+            autocomplete="off"
+            required
+          />
+
+          <div style="font-size:13.5px; font-weight:900; margin:14px 0 6px;">
+            🎨 เลือกรูปการ์ตูนประจำตัว:
+          </div>
+          <div class="avatar-picker">
+            ${window.PlayerStorage.AVATARS.map(
+              (av) => `
+              <button
+                type="button"
+                class="avatar-option ${av === state.welcomeAvatar ? "selected" : ""}"
+                data-action="pick-welcome-avatar"
+                data-avatar="${av}"
+              >
+                ${av}
+              </button>
+            `
+            ).join("")}
+          </div>
+
+          <button type="submit" class="btn btn-lg btn-mint" style="width:100%; margin-top:4px;">
+            🚀 เริ่มเล่นเกมเลย!
+          </button>
+        </form>
+
+        ${
+          existingNamed.length > 0
+            ? `
+              <div style="margin-top:18px; padding-top:14px; border-top:2px dashed #94a3b8; text-align:left;">
+                <div style="font-size:13px; font-weight:900; margin-bottom:8px;">หรือเลือกเล่นต่อด้วยชื่อเดิมในเครื่อง:</div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  ${existingNamed
+                    .map(
+                      (pl) => `
+                      <button type="button" class="btn btn-sm btn-sky" data-action="continue-existing-player" data-id="${escapeHtml(pl.id)}">
+                        ${escapeHtml(pl.avatar)} ${escapeHtml(pl.name)} (ด่าน ${pl.unlockedLevel})
+                      </button>
+                    `
+                    )
+                    .join("")}
+                </div>
+              </div>
+            `
+            : ""
+        }
+      </section>
+    `;
+  }
+
+  function renderHome() {
+    const p = state.player;
+    const vocabCount = getVocab().length;
+    const passedCount = (p.passedLevels || []).length;
+    const masteredWords = passedCount * WORDS_PER_LEVEL;
+    const mistakeCount = (p.mistakes || []).length;
+    const accuracy =
+      p.totalAnswered > 0 ? Math.round((p.totalCorrect / p.totalAnswered) * 100) : 0;
+    const currentLv = Math.min(p.unlockedLevel || 1, TOTAL_LEVELS);
+    const currentWorld = WORLD_THEMES.find((w) => currentLv >= w.start && currentLv <= w.end) || WORLD_THEMES[0];
+
+    let tabBodyHtml = "";
+
+    if (state.homeTab === "map") {
+      const worldChips = `
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+          <button type="button" class="btn btn-sm ${state.worldFilter === 0 ? "btn-yellow" : ""}" data-action="filter-world" data-world="0">
+            ทุกโลก (200 ด่าน)
+          </button>
+          ${WORLD_THEMES.map(
+            (w) => `
+            <button type="button" class="btn btn-sm ${state.worldFilter === w.world ? "btn-yellow" : ""}" data-action="filter-world" data-world="${w.world}">
+              ${w.icon} ด่าน ${w.start}-${w.end}
+            </button>
+          `
+          ).join("")}
+        </div>
+      `;
+
+      const visibleWorlds =
+        state.worldFilter === 0
+          ? WORLD_THEMES
+          : WORLD_THEMES.filter((w) => w.world === state.worldFilter);
+
+      const worldsHtml = visibleWorlds
+        .map((w) => {
+          const passedInWorld = (p.passedLevels || []).filter(
+            (lv) => lv >= w.start && lv <= w.end
+          ).length;
+          let tiles = "";
+          for (let lv = w.start; lv <= w.end; lv++) {
+            const isPassed = (p.passedLevels || []).includes(lv);
+            const isUnlocked = lv <= (p.unlockedLevel || 1);
+            const best = Math.min(WORDS_PER_LEVEL, (p.bestScores || {})[lv] || 0);
+            const cls = isPassed ? "passed" : isUnlocked ? "current" : "locked";
+            const statusIcon = isPassed
+              ? "⭐ 10/10"
+              : isUnlocked
+              ? best > 0
+                ? `🔓 ${best}/10`
+                : "🔓 เริ่ม"
+              : "🔒 ล็อก";
+            tiles += `
+              <button
+                type="button"
+                class="level-tile ${cls}"
+                ${isUnlocked ? `data-action="play-level" data-level="${lv}"` : "disabled"}
+                title="ด่านที่ ${lv}"
+              >
+                <span class="level-num">ด่าน ${lv}</span>
+                <span class="level-meta">${statusIcon}</span>
+              </button>
+            `;
+          }
+          return `
+            <div class="world-section">
+              <div class="world-header">
+                <div class="world-title">${w.icon} ${w.title}</div>
+                <span class="world-badge">ผ่านแล้ว ${passedInWorld}/20 ด่าน</span>
+              </div>
+              <div class="level-grid">${tiles}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      tabBodyHtml = worldChips + worldsHtml;
+    } else if (state.homeTab === "mistakes") {
+      const all = getVocab();
+      const byId = new Map(all.map((w) => [w.id, w]));
+      const mistakeItems = (p.mistakes || []).map((id) => byId.get(id)).filter(Boolean);
+
+      if (mistakeItems.length === 0) {
+        tabBodyHtml = `
+          <div class="card card-mint" style="text-align:center; padding:28px 18px;">
+            <div style="font-size:44px; margin-bottom:8px;">🌟</div>
+            <h3 style="margin:0 0 6px; font-size:18px; font-weight:900;">ยังไม่มีคำที่ตอบผิดเลย!</h3>
+            <p style="margin:0; font-size:13.5px; font-weight:600; color:#334155;">
+              สุดยอดมาก! หากเล่นแล้วตอบผิดหรือหมดเวลาคำไหน ระบบจะเก็บมารวมไว้ให้ทบทวนที่นี่อัตโนมัติ
+            </p>
+          </div>
+        `;
+      } else {
+        tabBodyHtml = `
+          <div class="card card-pink">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+              <div>
+                <h3 style="margin:0; font-size:17px; font-weight:900;">📝 คลังคำที่เคยตอบผิด (${mistakeItems.length} คำ)</h3>
+                <p style="margin:2px 0 0; font-size:12.5px; font-weight:700; color:#334155;">
+                  ฝึกทายซ้ำจนตอบถูก แล้วระบบจะปลดออกจากรายการคำผิดให้อัตโนมัติ!
+                </p>
+              </div>
+              <button type="button" class="btn btn-yellow" data-action="play-review">
+                🎯 เริ่มทบทวนทันที
+              </button>
+            </div>
+            <div class="missed-list" style="max-height:380px;">
+              ${mistakeItems
+                .map(
+                  (w) => `
+                  <div class="missed-item">
+                    <div>
+                      <div class="myanmar-text" style="font-size:22px; font-weight:800;">${escapeHtml(w.mm)}</div>
+                      <div style="font-size:12px; font-weight:700; color:#475569;">หมวด: ${escapeHtml(w.cat)}</div>
+                    </div>
+                    <div style="text-align:right;">
+                      <div style="font-size:15px; font-weight:900;">${escapeHtml(w.th)}</div>
+                      <div style="font-size:12px; font-weight:700; color:#334155;">คำอ่าน: ${escapeHtml(w.pron)}</div>
+                    </div>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      }
+    } else if (state.homeTab === "leaderboard") {
+      const lb = state.leaderboard;
+      const isCloud = lb.source === "cloud";
+      tabBodyHtml = `
+        <div class="card card-sky">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; font-size:17px; font-weight:900;">🏆 กระดานคะแนนผู้เล่น</h3>
+              <div style="margin-top:4px;">
+                <span class="tag-cloud-pill">
+                  ${isCloud ? "☁️ อันดับคะแนนออนไลน์ (รวมเพื่อนทุกเครื่อง)" : "📱 คะแนนผู้เล่นในเครื่องนี้"}
+                </span>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-sm btn-yellow" data-action="refresh-leaderboard">
+                🔄 รีเฟรชอันดับ
+              </button>
+            </div>
+          </div>
+
+          ${
+            state.loadingLeaderboard
+              ? `<div style="text-align:center; padding:24px; font-weight:800;">กำลังโหลดกระดานคะแนน...</div>`
+              : lb.rows.length === 0
+              ? `<div style="text-align:center; padding:24px; font-weight:800;">ยังไม่มีข้อมูลผู้เล่น</div>`
+              : lb.rows
+                  .map((row, idx) => {
+                    const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}`;
+                    const isMe = row.id === p.id;
+                    return `
+                      <div class="rank-row ${isMe ? "is-me" : ""}">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                          <div class="rank-num">${medal}</div>
+                          <div style="font-size:24px;">${escapeHtml(row.avatar)}</div>
+                          <div>
+                            <div style="font-size:15px; font-weight:900;">
+                              ${escapeHtml(row.name)} ${isMe ? "<span style='font-size:11px; padding:2px 6px; border-radius:999px; background:#fde047; border:1.5px solid #1e293b;'>คุณ</span>" : ""}
+                            </div>
+                            <div style="font-size:12px; font-weight:700; color:#475569;">
+                              ปลดล็อกถึงด่าน ${row.unlockedLevel} • ตอบถูกสะสม ${row.totalCorrect.toLocaleString()} ครั้ง
+                            </div>
+                          </div>
+                        </div>
+                        <div style="text-align:right;">
+                          <div style="font-size:16px; font-weight:900;">⭐ ${row.passedCount} ด่าน</div>
+                          <div style="font-size:11.5px; font-weight:700; color:#334155;">${(row.passedCount * WORDS_PER_LEVEL).toLocaleString()} คำ</div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")
+          }
+        </div>
+      `;
+    }
+
+    return `
+      <section class="card card-yellow">
+        <div class="hero-grid">
+          <div class="mascot-stage">
+            ${window.MascotUI.renderMascotSVG("happy")}
+          </div>
+          <div>
+            <div class="speech-bubble">
+              มิงกะลาบา คุณ${escapeHtml(p.name)}! ตอบให้ทัน 10 วิ ครบ 10/10 กันเถอะ 🎉
+            </div>
+            <h1 class="hero-title">พร้อมลุย ด่านที่ ${currentLv} หรือยัง?</h1>
+            <p class="hero-desc">
+              ${currentWorld.icon} ${currentWorld.title} • คลังคำศัพท์ชีวิตประจำวันครบ <strong>${vocabCount.toLocaleString()} คำ</strong>
+              — ด่านละ <strong>10 ข้อ</strong> (ข้อละ <strong>10 วินาที</strong>) ตอบถูกครบ <strong>10/10</strong> เพื่อปลดล็อกด่านถัดไป!
+            </p>
+            <div class="hero-cta-row">
+              <button type="button" class="btn btn-lg btn-mint" data-action="play-level" data-level="${currentLv}">
+                ▶️ เล่นด่านที่ ${currentLv} เลย!
+              </button>
+              ${
+                mistakeCount > 0
+                  ? `<button type="button" class="btn btn-lg btn-pink" data-action="play-review">📝 ทบทวนคำผิด (${mistakeCount})</button>`
+                  : ""
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <div class="stat-box bg-yellow">
+          <div class="stat-value">ด่าน ${currentLv}</div>
+          <div class="stat-label">ปลดล็อก / ${TOTAL_LEVELS}</div>
+        </div>
+        <div class="stat-box bg-mint">
+          <div class="stat-value">${masteredWords.toLocaleString()}</div>
+          <div class="stat-label">คำที่ผ่านแล้ว / ${vocabCount.toLocaleString()}</div>
+        </div>
+        <div class="stat-box bg-sky">
+          <div class="stat-value">${accuracy}%</div>
+          <div class="stat-label">ความแม่นยำรวม</div>
+        </div>
+        <div class="stat-box bg-coral">
+          <div class="stat-value">${mistakeCount}</div>
+          <div class="stat-label">คำรอทบทวน</div>
+        </div>
+      </section>
+
+      <div class="nav-tabs">
+        <button type="button" class="nav-tab ${state.homeTab === "map" ? "active" : ""}" data-action="set-tab" data-tab="map">
+          🗺️ แผนที่ 200 ด่าน
+        </button>
+        <button type="button" class="nav-tab ${state.homeTab === "mistakes" ? "active" : ""}" data-action="set-tab" data-tab="mistakes">
+          📝 ทบทวนคำผิด (${mistakeCount})
+        </button>
+        <button type="button" class="nav-tab ${state.homeTab === "leaderboard" ? "active" : ""}" data-action="set-tab" data-tab="leaderboard">
+          🏆 กระดานคะแนน
+        </button>
+      </div>
+
+      ${tabBodyHtml}
+    `;
+  }
+
+  function renderQuiz() {
+    const qz = state.quiz;
+    const total = qz.questions.length;
+    const current = qz.questions[qz.currentIndex];
+    const progressPct = Math.round(((qz.currentIndex + (qz.answered ? 1 : 0)) / total) * 100);
+    const letters = ["ก", "ข", "ค", "ง"];
+
+    const remainMs = typeof qz.timeLeftMs === "number" ? qz.timeLeftMs : TIME_LIMIT_MS;
+    const secCeil = Math.ceil(remainMs / 1000);
+    const timerPct = Math.max(0, Math.min(100, (remainMs / TIME_LIMIT_MS) * 100));
+    const timerCls = secCeil <= 3 ? "danger" : secCeil <= 5 ? "warn" : "";
+
+    const optionsHtml = current.options
+      .map((opt, idx) => {
+        let extraCls = "";
+        if (qz.answered) {
+          if (opt.isCorrect) extraCls = "correct";
+          else if (idx === qz.selectedIndex) extraCls = "wrong";
+          else extraCls = "dimmed";
+        }
+        return `
+          <button
+            type="button"
+            class="option-btn ${extraCls}"
+            data-action="choose-option"
+            data-index="${idx}"
+            ${qz.answered ? "disabled" : ""}
+          >
+            <span class="option-letter">${letters[idx]}</span>
+            <span>${escapeHtml(opt.th)}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    const feedbackTitle = qz.lastCorrect
+      ? "✅ เก่งมาก! ตอบถูกต้อง!"
+      : qz.timedOut
+      ? "⏰ หมดเวลา 10 วินาทีแล้ว! ลองจำคำนี้ไว้นะ"
+      : "❌ ยังไม่ถูกนะ ลองจำคำนี้ไว้!";
+
+    const feedbackHtml = qz.answered
+      ? `
+        <div class="feedback-banner ${qz.lastCorrect ? "ok" : "bad"}">
+          <div>
+            <div class="feedback-title">${feedbackTitle}</div>
+            <div class="feedback-detail">
+              ความหมาย: <strong>${escapeHtml(current.word.th)}</strong>
+              &nbsp;•&nbsp; คำอ่าน: <strong>${escapeHtml(current.word.pron)}</strong>
+            </div>
+          </div>
+          <button type="button" class="btn btn-yellow" data-action="next-question">
+            ${qz.currentIndex + 1 < total ? "คำต่อไป ➜" : "ดูผลคะแนน 🎉"}
+          </button>
+        </div>
+      `
+      : `
+        <div style="text-align:center; font-size:12.5px; font-weight:700; color:#475569; padding:4px 0;">
+          รีบเลือกคำแปลที่ถูกต้องภายใน 10 วินาที! (ต้องได้ครบ 10/10 เพื่อปลดล็อกด่านถัดไป)
+        </div>
+      `;
+
+    return `
+      <div class="card">
+        <div class="quiz-top-meta">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" data-action="go-home">← แผนที่</button>
+            <span class="quiz-pill">${escapeHtml(qz.title)}</span>
+            <span class="quiz-pill cat-pill">🏷️ ${escapeHtml(current.word.cat)}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="quiz-pill">ข้อที่ ${qz.currentIndex + 1} / ${total}</span>
+            <span class="quiz-pill score-pill">⭐ คะแนน ${qz.score}</span>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${progressPct}%;"></div>
+        </div>
+
+        <!-- 10-Second Countdown Bar -->
+        <div class="timer-row">
+          <span id="quizTimerBadge" class="timer-badge ${timerCls}">
+            ${qz.answered ? (qz.timedOut ? "⏰ หมดเวลา" : `⏱️ ${(remainMs / 1000).toFixed(1)} วิ`) : `⏱️ ${(remainMs / 1000).toFixed(1)} วิ`}
+          </span>
+          <div class="timer-bar-track">
+            <div id="quizTimerBar" class="timer-bar-fill ${timerCls}" style="width:${timerPct}%;"></div>
+          </div>
+        </div>
+
+        <div class="question-box">
+          <div style="display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;">
+            <div style="width:82px; height:82px; flex-shrink:0;">
+              ${window.MascotUI.renderMascotSVG(qz.mascotMood).replace('class="mascot-svg', 'style="width:82px;height:82px;" class="mascot-svg')}
+            </div>
+            <div style="min-width:200px;">
+              <div class="question-prompt-label">คำศัพท์ภาษาพม่านี้แปลว่าอะไร?</div>
+              <div class="burmese-word-display myanmar-text">${escapeHtml(current.word.mm)}</div>
+              ${
+                qz.answered
+                  ? `<div class="pron-reveal-pill">🗣️ คำอ่าน: ${escapeHtml(current.word.pron)}</div>`
+                  : ""
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="options-grid">
+          ${optionsHtml}
+        </div>
+
+        ${feedbackHtml}
+
+        ${
+          qz.answeredLog && qz.answeredLog.length > 0
+            ? `
+              <div class="round-recap-box">
+                <div class="round-recap-title">
+                  📚 เฉลยคำอ่านและคำแปลที่ผ่านมาในด่านนี้ (${qz.answeredLog.length} / ${total} คำ)
+                </div>
+                <div class="missed-list" style="margin-top:8px; max-height:240px;">
+                  ${qz.answeredLog
+                    .slice()
+                    .reverse()
+                    .map((item) => {
+                      const isOk = item.status === "correct";
+                      const badge =
+                        item.status === "correct"
+                          ? "✅ ถูก"
+                          : item.status === "timeout"
+                          ? "⏰ หมดเวลา"
+                          : "❌ ผิด";
+                      return `
+                        <div class="missed-item ${isOk ? "recap-ok" : "recap-bad"}">
+                          <div style="display:flex; align-items:center; gap:10px;">
+                            <span class="recap-no">#${item.no}</span>
+                            <div>
+                              <div class="myanmar-text" style="font-size:20px; font-weight:800;">${escapeHtml(item.word.mm)}</div>
+                              <div style="font-size:12.5px; font-weight:800; color:#1e40af;">🗣️ อ่านว่า: ${escapeHtml(item.word.pron)}</div>
+                            </div>
+                          </div>
+                          <div style="text-align:right;">
+                            <div style="font-size:14.5px; font-weight:900;">${escapeHtml(item.word.th)}</div>
+                            <div style="font-size:11.5px; font-weight:800; color:#334155;">${badge}</div>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            `
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  function renderResult() {
+    const qz = state.quiz;
+    const total = qz.questions.length;
+    const passed = qz.mode === "level" && qz.score === total;
+
+    const headline =
+      qz.mode === "review"
+        ? qz.score === total
+          ? "🎉 เยี่ยมมาก! ทบทวนถูกหมดทุกคำ!"
+          : "👏 ทบทวนเสร็จแล้ว!"
+        : passed
+        ? qz.newlyUnlocked
+          ? `🎉 ยินดีด้วย! ปลดล็อกด่านที่ ${qz.levelNum + 1} แล้ว!`
+          : `⭐ สุดยอด! ผ่านด่านที่ ${qz.levelNum} เต็ม 10/10!`
+        : `💪 อีกนิดเดียว! ต้องได้ครบ ${total}/${total} จึงจะเปิดด่านถัดไป`;
+
+    const subText =
+      qz.mode === "review"
+        ? `คุณปลดคำที่เคยผิดออกไปได้ ${qz.clearedCount || 0} คำ จาก ${total} คำ`
+        : passed
+        ? qz.levelNum < TOTAL_LEVELS
+          ? `จำคำศัพท์ชุดนี้ได้ครบหมดแล้ว พร้อมลุยด่านที่ ${qz.levelNum + 1} ต่อเลย!`
+          : `คุณพิชิตครบทั้ง 200 ด่าน (2,000 คำ) สุดยอดปรมาจารย์ภาษาพม่า!`
+        : `ยังมีคำที่ตอบผิดหรือหมดเวลา ${qz.missedWords.length} คำ ดูเฉลยด้านล่างแล้วลองใหม่อีกครั้งนะ น้องช้างเอาใจช่วย!`;
+
+    const allAnswered = Array.isArray(qz.answeredLog) ? qz.answeredLog : [];
+    const missedHtml =
+      allAnswered.length > 0
+        ? `
+          <div style="margin-top:20px; text-align:left;">
+            <h3 style="margin:0 0 8px; font-size:15.5px; font-weight:900;">
+              📖 เฉลยคำศัพท์และคำอ่านครบทุกคำในรอบนี้ (${allAnswered.length} คำ):
+            </h3>
+            <div class="missed-list" style="max-height:380px;">
+              ${allAnswered
+                .map((item) => {
+                  const isOk = item.status === "correct";
+                  const badge =
+                    item.status === "correct"
+                      ? "✅ ตอบถูก"
+                      : item.status === "timeout"
+                      ? "⏰ หมดเวลา"
+                      : "❌ ตอบผิด";
+                  return `
+                    <div class="missed-item ${isOk ? "recap-ok" : "recap-bad"}">
+                      <div style="display:flex; align-items:center; gap:10px;">
+                        <span class="recap-no">${item.no}</span>
+                        <div>
+                          <div class="myanmar-text" style="font-size:22px; font-weight:800;">${escapeHtml(item.word.mm)}</div>
+                          <div style="font-size:13px; font-weight:800; color:#1e40af;">🗣️ คำอ่าน: ${escapeHtml(item.word.pron)}</div>
+                        </div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div style="font-size:15px; font-weight:900;">${escapeHtml(item.word.th)}</div>
+                        <div style="font-size:12px; font-weight:800; color:#334155;">${badge}</div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+    return `
+      <div class="card ${passed ? "card-mint" : "card-yellow"}">
+        <div class="result-hero">
+          <div class="mascot-stage">
+            ${window.MascotUI.renderMascotSVG(qz.mascotMood)}
+          </div>
+          <h2 style="margin:8px 0 4px; font-size:22px; font-weight:900;">${headline}</h2>
+          <div class="result-score-big">${qz.score} / ${total}</div>
+          <p style="margin:0 0 18px; font-size:14px; font-weight:700; color:#334155;">${subText}</p>
+
+          <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:10px;">
+            ${
+              passed && qz.levelNum < TOTAL_LEVELS
+                ? `<button type="button" class="btn btn-lg btn-mint" data-action="play-level" data-level="${qz.levelNum + 1}">🚀 ไปด่านที่ ${qz.levelNum + 1} เลย!</button>`
+                : ""
+            }
+            ${
+              qz.mode === "level"
+                ? `<button type="button" class="btn btn-lg btn-yellow" data-action="play-level" data-level="${qz.levelNum}">🔄 เล่นด่านที่ ${qz.levelNum} อีกครั้ง</button>`
+                : (state.player.mistakes || []).length > 0
+                ? `<button type="button" class="btn btn-lg btn-pink" data-action="play-review">📝 ทบทวนคำผิดต่อ</button>`
+                : ""
+            }
+            <button type="button" class="btn btn-lg btn-sky" data-action="go-home">🗺️ กลับหน้าแผนที่</button>
+          </div>
+
+          ${missedHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function openPlayersModal() {
+    const players = window.PlayerStorage.loadPlayers();
+    const activeId = state.player.id;
+    state.selectedAvatar = "🐱";
+
+    const modalRoot = document.getElementById("modalRoot");
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" data-action="close-modal-backdrop">
+        <div class="modal-box">
+          <div class="modal-head">
+            <h3>👥 จัดการผู้เล่น (เก็บข้อมูลในเครื่อง)</h3>
+            <button type="button" class="btn btn-sm" data-action="close-modal">✕</button>
+          </div>
+          <div class="modal-body">
+            <div style="font-size:13px; font-weight:800; margin-bottom:8px;">เลือกผู้เล่นที่มีอยู่:</div>
+            <div style="display:grid; gap:8px; margin-bottom:18px;">
+              ${players
+                .map(
+                  (pl) => `
+                  <div class="rank-row ${pl.id === activeId ? "is-me" : ""}" style="margin:0;">
+                    <button type="button" data-action="switch-player" data-id="${escapeHtml(pl.id)}" style="flex:1; background:none; border:none; text-align:left; cursor:pointer; display:flex; align-items:center; gap:10px; font-family:inherit; color:#0f172a;">
+                      <span style="font-size:26px;">${escapeHtml(pl.avatar)}</span>
+                      <div>
+                        <div style="font-size:15px; font-weight:900;">${escapeHtml(pl.name)} ${pl.id === activeId ? "✓" : ""}</div>
+                        <div style="font-size:12px; font-weight:700; color:#475569;">ด่าน ${pl.unlockedLevel} • ผ่าน ${(pl.passedLevels || []).length} ด่าน</div>
+                      </div>
+                    </button>
+                    ${
+                      players.length > 1
+                        ? `<button type="button" class="btn btn-sm btn-coral" data-action="delete-player" data-id="${escapeHtml(pl.id)}">ลบ</button>`
+                        : ""
+                    }
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+
+            <div style="border-top:2px dashed #94a3b8; padding-top:14px;">
+              <div style="font-size:14px; font-weight:900; margin-bottom:8px;">➕ เพิ่มผู้เล่นใหม่:</div>
+              <input id="newPlayerNameInput" class="input-field" type="text" maxlength="24" placeholder="พิมพ์ชื่อเล่น เช่น น้องมิน, พี่บอม..." />
+              <div class="avatar-picker" id="avatarPicker">
+                ${window.PlayerStorage.AVATARS.map(
+                  (av) => `
+                  <button type="button" class="avatar-option ${av === state.selectedAvatar ? "selected" : ""}" data-action="pick-avatar" data-avatar="${av}">
+                    ${av}
+                  </button>
+                `
+                ).join("")}
+              </div>
+              <button type="button" class="btn btn-mint" style="width:100%;" data-action="create-player">
+                ✅ สร้างและสลับเป็นผู้เล่นนี้
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function closeModal() {
+    const modalRoot = document.getElementById("modalRoot");
+    if (modalRoot) modalRoot.innerHTML = "";
+  }
+
+  function render() {
+    const root = document.getElementById("app");
+    if (!root) return;
+    let body = "";
+    if (state.view === "welcome") body = renderWelcome();
+    else if (state.view === "quiz" && state.quiz) body = renderQuiz();
+    else if (state.view === "result" && state.quiz) body = renderResult();
+    else body = renderHome();
+
+    root.innerHTML = renderTopBar() + body;
+
+    if (state.view === "welcome") {
+      const inp = document.getElementById("welcomeNameInput");
+      if (inp) setTimeout(() => inp.focus(), 60);
+    }
+  }
+
+  // Handle welcome form submission (Enter player name before playing!)
+  document.addEventListener("submit", (e) => {
+    if (e.target && e.target.id === "welcomeForm") {
+      e.preventDefault();
+      const inp = document.getElementById("welcomeNameInput");
+      const name = inp ? inp.value.trim() : "";
+      if (!name) {
+        if (inp) inp.focus();
+        return;
+      }
+      window.SoundFX.ensureBgm();
+      window.SoundFX.correct();
+
+      const existingPlayers = window.PlayerStorage.loadPlayers();
+      const matchExisting = existingPlayers.find(
+        (pl) => pl.name.trim().toLowerCase() === name.toLowerCase()
+      );
+
+      if (matchExisting) {
+        matchExisting.avatar = state.welcomeAvatar;
+        matchExisting.hasNamed = true;
+        window.PlayerStorage.setActivePlayerId(matchExisting.id);
+        state.player = window.PlayerStorage.updatePlayer(matchExisting);
+      } else {
+        state.player = window.PlayerStorage.addPlayer(name, state.welcomeAvatar);
+      }
+
+      state.view = "home";
+      render();
+    }
+  });
+
+  // Global Delegated Click Handler
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const action = btn.getAttribute("data-action");
+
+    if (action === "go-home") {
+      stopQuestionTimer();
+      window.SoundFX.pop();
+      if (!state.player || !state.player.hasNamed) {
+        state.view = "welcome";
+      } else {
+        state.view = "home";
+      }
+      state.quiz = null;
+      render();
+    } else if (action === "toggle-sound") {
+      window.SoundFX.toggle();
+      render();
+    } else if (action === "toggle-bgm") {
+      window.SoundFX.toggleBgm();
+      render();
+    } else if (action === "pick-welcome-avatar") {
+      state.welcomeAvatar = btn.getAttribute("data-avatar") || "🐘";
+      document.querySelectorAll(".avatar-option").forEach((el) => el.classList.remove("selected"));
+      btn.classList.add("selected");
+      window.SoundFX.ensureBgm();
+      window.SoundFX.pop();
+    } else if (action === "continue-existing-player") {
+      const id = btn.getAttribute("data-id");
+      if (id) {
+        window.PlayerStorage.setActivePlayerId(id);
+        state.player = window.PlayerStorage.getActivePlayer();
+        window.SoundFX.ensureBgm();
+        window.SoundFX.pop();
+        state.view = "home";
+        render();
+      }
+    } else if (action === "set-tab") {
+      window.SoundFX.pop();
+      state.homeTab = btn.getAttribute("data-tab") || "map";
+      render();
+      if (state.homeTab === "leaderboard") {
+        refreshLeaderboard();
+      }
+    } else if (action === "filter-world") {
+      window.SoundFX.pop();
+      state.worldFilter = Number(btn.getAttribute("data-world") || 0);
+      render();
+    } else if (action === "play-level") {
+      const lv = Number(btn.getAttribute("data-level") || 1);
+      startLevelQuiz(lv);
+    } else if (action === "play-review") {
+      startMistakeReview();
+    } else if (action === "choose-option") {
+      const idx = Number(btn.getAttribute("data-index"));
+      answerQuestion(idx);
+    } else if (action === "next-question") {
+      nextQuestion();
+    } else if (action === "refresh-leaderboard") {
+      window.SoundFX.pop();
+      refreshLeaderboard();
+    } else if (action === "open-players") {
+      window.SoundFX.pop();
+      openPlayersModal();
+    } else if (action === "close-modal") {
+      closeModal();
+    } else if (action === "close-modal-backdrop") {
+      if (e.target === btn) closeModal();
+    } else if (action === "pick-avatar") {
+      state.selectedAvatar = btn.getAttribute("data-avatar") || "🐘";
+      document.querySelectorAll(".avatar-option").forEach((el) => el.classList.remove("selected"));
+      btn.classList.add("selected");
+      window.SoundFX.pop();
+    } else if (action === "create-player") {
+      const input = document.getElementById("newPlayerNameInput");
+      const name = input ? input.value.trim() : "";
+      if (!name) {
+        if (input) input.focus();
+        return;
+      }
+      stopQuestionTimer();
+      state.player = window.PlayerStorage.addPlayer(name, state.selectedAvatar);
+      window.SoundFX.correct();
+      closeModal();
+      state.view = "home";
+      render();
+    } else if (action === "switch-player") {
+      const id = btn.getAttribute("data-id");
+      if (id) {
+        stopQuestionTimer();
+        window.PlayerStorage.setActivePlayerId(id);
+        state.player = window.PlayerStorage.getActivePlayer();
+        window.SoundFX.pop();
+        closeModal();
+        state.view = "home";
+        render();
+      }
+    } else if (action === "delete-player") {
+      const id = btn.getAttribute("data-id");
+      if (id && window.confirm("ต้องการลบข้อมูลผู้เล่นคนนี้ใช่หรือไม่?")) {
+        stopQuestionTimer();
+        state.player = window.PlayerStorage.deletePlayer(id);
+        openPlayersModal();
+        render();
+      }
+    }
+  });
+
+  // Keyboard support on PC (1-4 to answer, Enter/Space to advance)
+  document.addEventListener("keydown", (e) => {
+    if (state.view !== "quiz" || !state.quiz) return;
+    if (document.getElementById("modalRoot")?.innerHTML.trim()) return;
+    if (!state.quiz.answered) {
+      if (["1", "2", "3", "4"].includes(e.key)) {
+        answerQuestion(Number(e.key) - 1);
+      }
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      nextQuestion();
+    }
+  });
+
+  // Boot: show Welcome / Player Name Entry screen first if player hasn't entered a name yet
+  window.addEventListener("DOMContentLoaded", () => {
+    state.player = window.PlayerStorage.getActivePlayer();
+    if (!state.player.hasNamed) {
+      state.view = "welcome";
+    } else {
+      state.view = "home";
+      window.PlayerStorage.syncPlayerToCloud(state.player).catch(() => {});
+    }
+    render();
+  });
+})();
