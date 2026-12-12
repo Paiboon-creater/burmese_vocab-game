@@ -1,6 +1,7 @@
 // มิงกะลาบา Quiz! — Main Game Engine (2,000 Words / 200 Levels × 10 Words / 10s Timer / Cartoon BGM)
 (function () {
   const WORDS_PER_LEVEL = 10;
+  const PASS_SCORE = 6;
   const TOTAL_LEVELS = 200;
   const TIME_LIMIT_MS = 10000; // 10 วินาทีต่อข้อ
 
@@ -327,28 +328,28 @@
     // Finish Quiz!
     const total = qz.questions.length;
     const isPerfect = qz.score === total;
+    const passed = qz.mode === "level" && qz.score >= PASS_SCORE;
 
     if (qz.mode === "level") {
       const p = { ...state.player };
       const prevBest = Number((p.bestScores || {})[qz.levelNum] || 0);
       p.bestScores = { ...(p.bestScores || {}), [qz.levelNum]: Math.max(prevBest, qz.score) };
 
-      // เล่นจบครบ 10 ข้อ ปลดล็อกด่านถัดไปทันที (ไม่ต้องรอคะแนนเต็ม 10)
-      const passedSet = new Set(p.passedLevels || []);
-      passedSet.add(qz.levelNum);
-      p.passedLevels = Array.from(passedSet).sort((a, b) => a - b);
-      if (qz.levelNum >= p.unlockedLevel && qz.levelNum < TOTAL_LEVELS) {
-        p.unlockedLevel = qz.levelNum + 1;
-        qz.newlyUnlocked = true;
-      }
-
-      if (isPerfect || qz.newlyUnlocked) {
-        qz.mascotMood = "party";
+      if (passed) {
+        // ได้ตั้งแต่ 6/10 ขึ้นไป ผ่านและปลดล็อกด่านถัดไปทันที
+        const passedSet = new Set(p.passedLevels || []);
+        passedSet.add(qz.levelNum);
+        p.passedLevels = Array.from(passedSet).sort((a, b) => a - b);
+        if (qz.levelNum >= p.unlockedLevel && qz.levelNum < TOTAL_LEVELS) {
+          p.unlockedLevel = qz.levelNum + 1;
+          qz.newlyUnlocked = true;
+        }
+        qz.mascotMood = isPerfect || qz.newlyUnlocked ? "party" : "cheer";
         window.SoundFX.fanfare();
         setTimeout(() => window.MascotUI.launchConfetti(), 120);
       } else {
-        qz.mascotMood = qz.score >= Math.ceil(total * 0.6) ? "cheer" : "happy";
-        window.SoundFX.correct();
+        qz.mascotMood = "oops";
+        window.SoundFX.tryAgain();
       }
 
       state.player = window.PlayerStorage.updatePlayer(p);
@@ -428,7 +429,7 @@
         <div class="speech-bubble">มิงกะลาบา! ก่อนเริ่มเล่น พิมพ์ชื่อของคุณก่อนนะ 🐘✨</div>
         <h1 class="hero-title" style="margin-top:4px;">เกมทายคำศัพท์ภาษาพม่า 2,000 คำ</h1>
         <p class="hero-desc" style="margin-bottom:16px;">
-          ด่านละ <strong>10 ข้อ</strong> • จับเวลา <strong>10 วินาที/ข้อ</strong> • เล่นจบด่านก็ปลดล็อกด่านถัดไปได้ทันที!
+          ด่านละ <strong>10 ข้อ</strong> • จับเวลา <strong>10 วินาที/ข้อ</strong> • ได้ตั้งแต่ <strong>6/10 ขึ้นไป</strong> ผ่านด่านและปลดล็อกด่านถัดไปทันที!
         </p>
 
         <form id="welcomeForm" style="text-align:left;">
@@ -691,7 +692,7 @@
             <h1 class="hero-title">พร้อมลุย ด่านที่ ${currentLv} หรือยัง?</h1>
             <p class="hero-desc">
               ${currentWorld.icon} ${currentWorld.title} • คลังคำศัพท์ชีวิตประจำวันครบ <strong>${vocabCount.toLocaleString()} คำ</strong>
-              — ด่านละ <strong>10 ข้อ</strong> (ข้อละ <strong>10 วินาที</strong>) เล่นจบด่านก็ปลดล็อกด่านถัดไปได้เลย!
+              — ด่านละ <strong>10 ข้อ</strong> (ข้อละ <strong>10 วินาที</strong>) ทำได้ตั้งแต่ <strong>6/10 ขึ้นไป</strong> ก็ผ่านด่านถัดไปได้เลย!
             </p>
             <div class="hero-cta-row">
               <button type="button" class="btn btn-lg btn-mint" data-action="play-level" data-level="${currentLv}">
@@ -805,7 +806,7 @@
       `
       : `
         <div style="text-align:center; font-size:12.5px; font-weight:700; color:#475569; padding:4px 0;">
-          รีบเลือกคำแปลที่ถูกต้องภายใน 10 วินาที! (เล่นจบครบ 10 ข้อ เปิดด่านถัดไปได้ทันที)
+          รีบเลือกคำแปลที่ถูกต้องภายใน 10 วินาที! (ทำได้ตั้งแต่ 6/10 ขึ้นไป ผ่านด่านทันที)
         </div>
       `;
 
@@ -910,6 +911,11 @@
     const total = qz.questions.length;
     const isPerfect = qz.score === total;
     const isLevelMode = qz.mode === "level";
+    const passed = isLevelMode && qz.score >= PASS_SCORE;
+    const canGoNext =
+      isLevelMode &&
+      qz.levelNum < TOTAL_LEVELS &&
+      (passed || (state.player.unlockedLevel || 1) > qz.levelNum);
 
     const headline =
       qz.mode === "review"
@@ -920,18 +926,22 @@
         ? qz.newlyUnlocked
           ? `🎉 สุดยอดเต็ม 10/10! ปลดล็อกด่านที่ ${qz.levelNum + 1} แล้ว!`
           : `⭐ สุดยอด! ผ่านด่านที่ ${qz.levelNum} เต็ม 10/10!`
-        : qz.newlyUnlocked
-        ? `🎉 จบด่านที่ ${qz.levelNum} แล้ว! เปิดด่านที่ ${qz.levelNum + 1} ให้เล่นต่อได้เลย!`
-        : `👏 เล่นจบด่านที่ ${qz.levelNum} แล้ว!`;
+        : passed
+        ? qz.newlyUnlocked
+          ? `🎉 ผ่านด่านที่ ${qz.levelNum} แล้ว! เปิดด่านที่ ${qz.levelNum + 1} ให้เล่นต่อได้เลย!`
+          : `✅ ผ่านด่านที่ ${qz.levelNum} เรียบร้อย!`
+        : `💪 อีกนิดเดียว! ต้องได้อย่างน้อย ${PASS_SCORE}/${total} จึงจะผ่านด่านนี้`;
 
     const subText =
       qz.mode === "review"
         ? `คุณปลดคำที่เคยผิดออกไปได้ ${qz.clearedCount || 0} คำ จาก ${total} คำ`
-        : qz.levelNum < TOTAL_LEVELS
-        ? isPerfect
-          ? `จำคำศัพท์ชุดนี้ได้ครบหมดแล้ว พร้อมลุยด่านที่ ${qz.levelNum + 1} ต่อเลย!`
-          : `ไปลุยด่านที่ ${qz.levelNum + 1} ต่อได้เลย หรือจะกลับมาเล่นซ้ำเพื่อเก็บ ⭐ 10/10 ก็ได้นะ!`
-        : `คุณพิชิตครบทั้ง 200 ด่าน (2,000 คำ) สุดยอดปรมาจารย์ภาษาพม่า!`;
+        : passed
+        ? qz.levelNum < TOTAL_LEVELS
+          ? isPerfect
+            ? `จำคำศัพท์ชุดนี้ได้ครบหมดแล้ว พร้อมลุยด่านที่ ${qz.levelNum + 1} ต่อเลย!`
+            : `ผ่านเกณฑ์ 6/10 แล้ว! ไปลุยด่านที่ ${qz.levelNum + 1} ต่อได้เลย หรือจะเล่นซ้ำเพื่อเก็บ ⭐ 10/10 ก็ได้นะ!`
+          : `คุณพิชิตครบทั้ง 200 ด่าน (2,000 คำ) สุดยอดปรมาจารย์ภาษาพม่า!`
+        : `รอบนี้ได้ ${qz.score}/${total} คะแนน ดูเฉลยคำอ่านด้านล่างแล้วลองใหม่อีกครั้งนะ เอาให้ถึง ${PASS_SCORE}/10 น้องช้างเอาใจช่วย!`;
 
     const allAnswered = Array.isArray(qz.answeredLog) ? qz.answeredLog : [];
     const missedHtml =
@@ -974,7 +984,7 @@
         : "";
 
     return `
-      <div class="card ${isPerfect ? "card-mint" : "card-yellow"}">
+      <div class="card ${passed ? "card-mint" : "card-yellow"}">
         <div class="result-hero">
           <div class="mascot-stage">
             ${window.MascotUI.renderMascotSVG(qz.mascotMood)}
@@ -985,7 +995,7 @@
 
           <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:10px;">
             ${
-              isLevelMode && qz.levelNum < TOTAL_LEVELS
+              canGoNext
                 ? `<button type="button" class="btn btn-lg btn-mint" data-action="play-level" data-level="${qz.levelNum + 1}">🚀 ไปด่านที่ ${qz.levelNum + 1} เลย!</button>`
                 : ""
             }
