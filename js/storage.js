@@ -3,6 +3,7 @@
 (function (global) {
   const PLAYERS_KEY = "mm_quiz_players_v1";
   const ACTIVE_KEY = "mm_quiz_active_player_v1";
+  const FEEDBACK_KEY = "mm_quiz_feedback_local_v1";
   const OLD_SUPA_OVERRIDE_KEY = "mm_quiz_supabase_override_v1";
 
   const AVATARS = ["🐘", "🐱", "🐼", "🐰", "🦊", "🐥", "🐸", "🐻"];
@@ -191,6 +192,69 @@
     return { source: "local", rows: localRows };
   }
 
+  function loadLocalFeedback() {
+    try {
+      const raw = localStorage.getItem(FEEDBACK_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  }
+
+  function saveLocalFeedback(item) {
+    try {
+      const list = [item, ...loadLocalFeedback()].slice(0, 50);
+      localStorage.setItem(FEEDBACK_KEY, JSON.stringify(list));
+    } catch {}
+  }
+
+  async function submitFeedback(entry) {
+    const cleanItem = {
+      id: Date.now(),
+      player_name: String(entry.player_name || "ผู้เล่น").trim().slice(0, 30),
+      category: String(entry.category || "เสนอแนะเพิ่มเติม"),
+      level_no: entry.level_no || null,
+      word_mm: entry.word_mm || "",
+      word_th: entry.word_th || "",
+      word_pron: entry.word_pron || "",
+      message: String(entry.message || "").trim().slice(0, 500),
+      created_at: new Date().toISOString(),
+    };
+    saveLocalFeedback(cleanItem);
+
+    if (canUseCloudApi()) {
+      try {
+        const res = await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cleanItem),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok) return { ok: true, source: "cloud" };
+        }
+      } catch {}
+    }
+    return { ok: true, source: "local" };
+  }
+
+  async function fetchFeedbackList() {
+    if (canUseCloudApi()) {
+      try {
+        const res = await fetch("/api/feedback", { method: "GET" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.source === "cloud" && Array.isArray(data.rows)) {
+            return { source: "cloud", rows: data.rows };
+          }
+        }
+      } catch {}
+    }
+    return { source: "local", rows: loadLocalFeedback() };
+  }
+
   global.PlayerStorage = {
     AVATARS,
     loadPlayers,
@@ -202,5 +266,7 @@
     deletePlayer,
     syncPlayerToCloud,
     fetchLeaderboard,
+    submitFeedback,
+    fetchFeedbackList,
   };
 })(window);
