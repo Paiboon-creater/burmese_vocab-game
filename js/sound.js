@@ -1,4 +1,4 @@
-// Cute Cartoon Web Audio Sound Effects + Gentle Background Music (BGM) Loop
+// Cute Cartoon Web Audio Sound Effects + Gentle BGM + Authentic Burmese Voice Playback
 (function (global) {
   const SOUND_KEY = "mm_quiz_sound_enabled_v1";
   const BGM_KEY = "mm_quiz_bgm_enabled_v1";
@@ -8,6 +8,15 @@
   let bgmEnabled = true;
   let bgmTimer = null;
   let bgmStep = 0;
+
+  // Speech state (single reusable Audio element for smooth iOS/Android playback)
+  const speechAudio = typeof Audio !== "undefined" ? new Audio() : null;
+  if (speechAudio) {
+    speechAudio.preload = "auto";
+  }
+  const ttsBlobCache = new Map();
+  let isSpeaking = false;
+  let sequenceToken = 0;
 
   try {
     const savedSfx = localStorage.getItem(SOUND_KEY);
@@ -74,11 +83,14 @@
       const bass = BGM_BASS[idx];
       bgmStep++;
 
+      // Duck BGM gently while Burmese speech is playing
+      const duck = isSpeaking ? 0.35 : 1;
+
       if (mel > 0) {
-        playTone(mel, 0.24, "sine", 0.038, 0, true);
+        playTone(mel, 0.24, "sine", 0.036 * duck, 0, true);
       }
       if (bass > 0) {
-        playTone(bass, 0.45, "triangle", 0.025, 0, true);
+        playTone(bass, 0.45, "triangle", 0.024 * duck, 0, true);
       }
     }, 280);
   }
@@ -90,7 +102,6 @@
     }
   }
 
-  // Unlock Web Audio and start gentle BGM on first user gesture
   function unlockAndStartBgm() {
     if (bgmEnabled) {
       getCtx();
@@ -99,6 +110,89 @@
   }
   document.addEventListener("pointerdown", unlockAndStartBgm, { once: true });
   document.addEventListener("keydown", unlockAndStartBgm, { once: true });
+
+  function canUseTtsApi() {
+    try {
+      return window.location.protocol === "http:" || window.location.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+
+  function speakFallbackBrowser(text) {
+    return new Promise((resolve) => {
+      try {
+        if (!("speechSynthesis" in window)) return resolve(false);
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = "my-MM";
+        utt.rate = 0.9;
+        utt.onend = () => resolve(true);
+        utt.onerror = () => resolve(false);
+        window.speechSynthesis.speak(utt);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  async function playSingleBurmese(text) {
+    const clean = String(text || "").trim();
+    if (!clean) return false;
+
+    isSpeaking = true;
+    try {
+      if (speechAudio && canUseTtsApi()) {
+        let audioUrl = ttsBlobCache.get(clean);
+        if (!audioUrl) {
+          const res = await fetch(`/api/tts?text=${encodeURIComponent(clean)}`);
+          if (res.ok) {
+            const blob = await res.blob();
+            if (blob.size > 100) {
+              audioUrl = URL.createObjectURL(blob);
+              ttsBlobCache.set(clean, audioUrl);
+            }
+          }
+        }
+
+        if (audioUrl) {
+          return await new Promise((resolve) => {
+            speechAudio.pause();
+            speechAudio.currentTime = 0;
+            speechAudio.src = audioUrl;
+            const cleanup = (ok) => {
+              speechAudio.onended = null;
+              speechAudio.onerror = null;
+              resolve(ok);
+            };
+            speechAudio.onended = () => cleanup(true);
+            speechAudio.onerror = () => cleanup(false);
+            const playPromise = speechAudio.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+              playPromise.catch(() => cleanup(false));
+            }
+          });
+        }
+      }
+      return await speakFallbackBrowser(clean);
+    } finally {
+      isSpeaking = false;
+    }
+  }
+
+  function stopSpeech() {
+    sequenceToken++;
+    isSpeaking = false;
+    if (speechAudio) {
+      try {
+        speechAudio.pause();
+        speechAudio.currentTime = 0;
+      } catch {}
+    }
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch {}
+  }
 
   const SoundFX = {
     isEnabled() {
@@ -165,6 +259,25 @@
       playTone(440, 0.14, "sine", 0.14, 0);
       playTone(392, 0.14, "sine", 0.14, 0.13);
       playTone(349.23, 0.26, "sine", 0.15, 0.26);
+    },
+    speakBurmese(text) {
+      stopSpeech();
+      return playSingleBurmese(text);
+    },
+    stopSpeech,
+    async speakSequence(wordsList, onHighlight, onDone) {
+      stopSpeech();
+      const myToken = ++sequenceToken;
+      for (let i = 0; i < wordsList.length; i++) {
+        if (myToken !== sequenceToken) return;
+        if (typeof onHighlight === "function") onHighlight(i);
+        await playSingleBurmese(wordsList[i]);
+        if (myToken !== sequenceToken) return;
+        await new Promise((r) => setTimeout(r, 650));
+      }
+      if (myToken === sequenceToken && typeof onDone === "function") {
+        onDone();
+      }
     },
   };
 

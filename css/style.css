@@ -1058,3 +1058,16 @@ body {
   flex-shrink: 0;
 }
 
+.speak-mini-btn {
+  padding: 5px 8px !important;
+  min-width: 34px;
+  font-size: 14px !important;
+  flex-shrink: 0;
+}
+
+.missed-item.speaking-now {
+  background: #fef08a !important;
+  border-color: #b45309 !important;
+  box-shadow: 0 3px 0 #b45309;
+}
+

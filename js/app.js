@@ -28,6 +28,7 @@
     selectedAvatar: "🐘",
     welcomeAvatar: "🐘",
     worldFilter: 0, // 0 = all worlds
+    speakingAllIndex: -1,
   };
 
   let questionTimerInterval = null;
@@ -135,6 +136,11 @@
 
     window.SoundFX.timeout();
     render();
+    setTimeout(() => {
+      if (state.view === "quiz" && state.quiz && state.quiz.answered) {
+        window.SoundFX.speakBurmese(current.word.mm);
+      }
+    }, 320);
   }
 
   function getLevelWords(levelNum) {
@@ -303,12 +309,19 @@
     p.mistakes = Array.from(mistakeSet);
     state.player = window.PlayerStorage.updatePlayer(p);
     render();
+    setTimeout(() => {
+      if (state.view === "quiz" && state.quiz && state.quiz.answered) {
+        window.SoundFX.speakBurmese(current.word.mm);
+      }
+    }, 280);
   }
 
   function nextQuestion() {
     const qz = state.quiz;
     if (!qz || !qz.answered) return;
     stopQuestionTimer();
+    window.SoundFX.stopSpeech();
+    state.speakingAllIndex = -1;
     window.SoundFX.pop();
 
     if (qz.currentIndex + 1 < qz.questions.length) {
@@ -606,9 +619,14 @@
                 .map(
                   (w) => `
                   <div class="missed-item">
-                    <div>
-                      <div class="myanmar-text" style="font-size:22px; font-weight:800;">${escapeHtml(w.mm)}</div>
-                      <div style="font-size:12px; font-weight:700; color:#475569;">หมวด: ${escapeHtml(w.cat)}</div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                      <button type="button" class="btn btn-sm btn-sky speak-mini-btn" data-action="speak-word" data-mm="${escapeHtml(w.mm)}" title="ฟังเสียงภาษาพม่า">
+                        🔊
+                      </button>
+                      <div>
+                        <div class="myanmar-text" style="font-size:22px; font-weight:800;">${escapeHtml(w.mm)}</div>
+                        <div style="font-size:12px; font-weight:700; color:#475569;">หมวด: ${escapeHtml(w.cat)}</div>
+                      </div>
                     </div>
                     <div style="text-align:right;">
                       <div style="font-size:15px; font-weight:900;">${escapeHtml(w.th)}</div>
@@ -848,7 +866,14 @@
               <div class="burmese-word-display myanmar-text">${escapeHtml(current.word.mm)}</div>
               ${
                 qz.answered
-                  ? `<div class="pron-reveal-pill">🗣️ คำอ่าน: ${escapeHtml(current.word.pron)}</div>`
+                  ? `
+                    <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                      <div class="pron-reveal-pill" style="margin-top:0;">🗣️ คำอ่าน: ${escapeHtml(current.word.pron)}</div>
+                      <button type="button" class="btn btn-sm btn-sky" data-action="speak-word" data-mm="${escapeHtml(current.word.mm)}" title="กดฟังเสียงออกเสียงภาษาพม่าซ้ำ">
+                        🔊 ฟังเสียงพม่า
+                      </button>
+                    </div>
+                  `
                   : ""
               }
             </div>
@@ -884,6 +909,9 @@
                         <div class="missed-item ${isOk ? "recap-ok" : "recap-bad"}">
                           <div style="display:flex; align-items:center; gap:10px;">
                             <span class="recap-no">#${item.no}</span>
+                            <button type="button" class="btn btn-sm btn-sky speak-mini-btn" data-action="speak-word" data-mm="${escapeHtml(item.word.mm)}" title="ฟังเสียงภาษาพม่า">
+                              🔊
+                            </button>
                             <div>
                               <div class="myanmar-text" style="font-size:20px; font-weight:800;">${escapeHtml(item.word.mm)}</div>
                               <div style="font-size:12.5px; font-weight:800; color:#1e40af;">🗣️ อ่านว่า: ${escapeHtml(item.word.pron)}</div>
@@ -944,17 +972,28 @@
         : `รอบนี้ได้ ${qz.score}/${total} คะแนน ดูเฉลยคำอ่านด้านล่างแล้วลองใหม่อีกครั้งนะ เอาให้ถึง ${PASS_SCORE}/10 น้องช้างเอาใจช่วย!`;
 
     const allAnswered = Array.isArray(qz.answeredLog) ? qz.answeredLog : [];
+    const isReadingAll = state.speakingAllIndex >= 0;
     const missedHtml =
       allAnswered.length > 0
         ? `
           <div style="margin-top:20px; text-align:left;">
-            <h3 style="margin:0 0 8px; font-size:15.5px; font-weight:900;">
-              📖 เฉลยคำศัพท์และคำอ่านครบทุกคำในรอบนี้ (${allAnswered.length} คำ):
-            </h3>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+              <h3 style="margin:0; font-size:15.5px; font-weight:900;">
+                📖 เฉลยคำศัพท์และออกเสียงครบทุกคำในรอบนี้ (${allAnswered.length} คำ):
+              </h3>
+              <button
+                type="button"
+                class="btn btn-sm ${isReadingAll ? "btn-coral" : "btn-sky"}"
+                data-action="${isReadingAll ? "stop-speak-all" : "speak-all-result"}"
+              >
+                ${isReadingAll ? "⏹️ หยุดอ่านออกเสียง" : `🔊 อ่านออกเสียงครบทั้ง ${allAnswered.length} คำ`}
+              </button>
+            </div>
             <div class="missed-list" style="max-height:380px;">
               ${allAnswered
-                .map((item) => {
+                .map((item, idx) => {
                   const isOk = item.status === "correct";
+                  const isNowSpeaking = state.speakingAllIndex === idx;
                   const badge =
                     item.status === "correct"
                       ? "✅ ตอบถูก"
@@ -962,9 +1001,12 @@
                       ? "⏰ หมดเวลา"
                       : "❌ ตอบผิด";
                   return `
-                    <div class="missed-item ${isOk ? "recap-ok" : "recap-bad"}">
+                    <div class="missed-item ${isOk ? "recap-ok" : "recap-bad"} ${isNowSpeaking ? "speaking-now" : ""}">
                       <div style="display:flex; align-items:center; gap:10px;">
                         <span class="recap-no">${item.no}</span>
+                        <button type="button" class="btn btn-sm btn-sky speak-mini-btn" data-action="speak-word" data-mm="${escapeHtml(item.word.mm)}" title="กดฟังเสียงคำนี้">
+                          ${isNowSpeaking ? "🗣️" : "🔊"}
+                        </button>
                         <div>
                           <div class="myanmar-text" style="font-size:22px; font-weight:800;">${escapeHtml(item.word.mm)}</div>
                           <div style="font-size:13px; font-weight:800; color:#1e40af;">🗣️ คำอ่าน: ${escapeHtml(item.word.pron)}</div>
@@ -1281,6 +1323,8 @@
 
     if (action === "go-home") {
       stopQuestionTimer();
+      window.SoundFX.stopSpeech();
+      state.speakingAllIndex = -1;
       window.SoundFX.pop();
       if (!state.player || !state.player.hasNamed) {
         state.view = "welcome";
@@ -1288,6 +1332,29 @@
         state.view = "home";
       }
       state.quiz = null;
+      render();
+    } else if (action === "speak-word") {
+      const mm = btn.getAttribute("data-mm") || "";
+      state.speakingAllIndex = -1;
+      window.SoundFX.speakBurmese(mm);
+    } else if (action === "speak-all-result") {
+      const list = state.quiz && Array.isArray(state.quiz.answeredLog) ? state.quiz.answeredLog : [];
+      if (list.length === 0) return;
+      const words = list.map((it) => it.word.mm);
+      window.SoundFX.speakSequence(
+        words,
+        (idx) => {
+          state.speakingAllIndex = idx;
+          render();
+        },
+        () => {
+          state.speakingAllIndex = -1;
+          render();
+        }
+      );
+    } else if (action === "stop-speak-all") {
+      window.SoundFX.stopSpeech();
+      state.speakingAllIndex = -1;
       render();
     } else if (action === "toggle-sound") {
       window.SoundFX.toggle();
@@ -1323,9 +1390,13 @@
       state.worldFilter = Number(btn.getAttribute("data-world") || 0);
       render();
     } else if (action === "play-level") {
+      window.SoundFX.stopSpeech();
+      state.speakingAllIndex = -1;
       const lv = Number(btn.getAttribute("data-level") || 1);
       startLevelQuiz(lv);
     } else if (action === "play-review") {
+      window.SoundFX.stopSpeech();
+      state.speakingAllIndex = -1;
       startMistakeReview();
     } else if (action === "choose-option") {
       const idx = Number(btn.getAttribute("data-index"));
