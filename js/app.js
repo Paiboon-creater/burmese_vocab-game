@@ -6,16 +6,16 @@
   const TIME_LIMIT_MS = 10000; // 10 วินาทีต่อข้อ
 
   const WORLD_THEMES = [
-    { world: 1, title: "โลกที่ 1: ทักทายและตัวเลขพื้นฐาน", icon: "👋", start: 1, end: 20 },
-    { world: 2, title: "โลกที่ 2: เวลา อากาศ และทิศทาง", icon: "☀️", start: 21, end: 40 },
-    { world: 3, title: "โลกที่ 3: ครอบครัว ผู้คน และอารมณ์", icon: "👨‍👩‍👧‍👦", start: 41, end: 60 },
-    { world: 4, title: "โลกที่ 4: ร่างกาย สุขภาพ และกิจวัตร", icon: "🏥", start: 61, end: 80 },
-    { world: 5, title: "โลกที่ 5: อาหาร ผักผลไม้ และรสชาติ", icon: "🍜", start: 81, end: 100 },
-    { world: 6, title: "โลกที่ 6: บ้าน ของใช้ เสื้อผ้า และสีสัน", icon: "🏠", start: 101, end: 120 },
-    { world: 7, title: "โลกที่ 7: สถานที่ การเดินทาง และซื้อของ", icon: "🚌", start: 121, end: 140 },
-    { world: 8, title: "โลกที่ 8: กริยาที่ใช้บ่อยในชีวิตประจำวัน", icon: "🏃", start: 141, end: 160 },
-    { world: 9, title: "โลกที่ 9: คำคุณศัพท์ สัตว์ และธรรมชาติ", icon: "🐘", start: 161, end: 180 },
-    { world: 10, title: "โลกที่ 10: การทำงาน เทคโนโลยี และวลีฮิต", icon: "🏆", start: 181, end: 200 },
+    { world: 1, title: "ด่านที่ 1: ทักทายและตัวเลขพื้นฐาน", icon: "👋", start: 1, end: 20 },
+    { world: 2, title: "ด่านที่ 2: เวลา อากาศ และทิศทาง", icon: "☀️", start: 21, end: 40 },
+    { world: 3, title: "ด่านที่ 3: ครอบครัว ผู้คน และอารมณ์", icon: "👨‍👩‍👧‍👦", start: 41, end: 60 },
+    { world: 4, title: "ด่านที่ 4: ร่างกาย สุขภาพ และกิจวัตร", icon: "🏥", start: 61, end: 80 },
+    { world: 5, title: "ด่านที่ 5: อาหาร ผักผลไม้ และรสชาติ", icon: "🍜", start: 81, end: 100 },
+    { world: 6, title: "ด่านที่ 6: บ้าน ของใช้ เสื้อผ้า และสีสัน", icon: "🏠", start: 101, end: 120 },
+    { world: 7, title: "ด่านที่ 7: สถานที่ การเดินทาง และซื้อของ", icon: "🚌", start: 121, end: 140 },
+    { world: 8, title: "ด่านที่ 8: กริยาที่ใช้บ่อยในชีวิตประจำวัน", icon: "🏃", start: 141, end: 160 },
+    { world: 9, title: "ด่านที่ 9: คำคุณศัพท์ สัตว์ และธรรมชาติ", icon: "🐘", start: 161, end: 180 },
+    { world: 10, title: "ด่านที่ 10: การทำงาน เทคโนโลยี และวลีฮิต", icon: "🏆", start: 181, end: 200 },
   ];
 
   const state = {
@@ -510,7 +510,7 @@
       const worldChips = `
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
           <button type="button" class="btn btn-sm ${state.worldFilter === 0 ? "btn-yellow" : ""}" data-action="filter-world" data-world="0">
-            ทุกโลก (200 ด่าน)
+            ทั้งหมด (200 ด่าน)
           </button>
           ${WORLD_THEMES.map(
             (w) => `
