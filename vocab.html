@@ -290,6 +290,21 @@
     font-weight: 800;
     cursor: pointer;
   }
+  .btn-fb {
+    width: 100%;
+    margin-top: 8px;
+    padding: 13px;
+    border: 1px solid rgba(96,165,250,0.55);
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(37,99,235,0.35);
+  }
+  .btn-fb:active { transform: scale(0.98); }
   .result-score {
     text-align: center;
     padding: 18px 10px;
@@ -356,6 +371,150 @@
   .ans-th-mm { font-family: 'Noto Sans Myanmar', sans-serif; color: #7dd3fc; font-weight: 600; font-size: 1rem; line-height: 1.6; }
   .ans-pron { color: var(--gold-light); font-weight: 700; font-size: 1rem; margin-top: 3px; }
   .ans-mm { font-family: 'Noto Sans Myanmar', sans-serif; color: #e2e8f0; font-weight: 600; font-size: 1rem; line-height: 1.6; }
+  .fb-toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin: 10px 0 12px;
+    font-size: 0.88rem;
+    color: #cbd5e1;
+  }
+  .fb-toggle-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .fb-toggle-row input { width: 16px; height: 16px; accent-color: #38bdf8; }
+  .fb-card {
+    background: linear-gradient(180deg, #1e293b, #172033);
+    border: 1px solid rgba(96,165,250,0.28);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+  }
+  .fb-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .fb-num {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #0f172a;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .fb-cat {
+    font-size: 0.8rem;
+    color: #93c5fd;
+    background: rgba(59,130,246,0.16);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .fb-mini-btn {
+    background: var(--card2);
+    color: #e2e8f0;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .fb-preview {
+    background: #0f172a;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 12px 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: 'Noto Sans Thai', 'Noto Sans Myanmar', sans-serif;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    color: #f8fafc;
+    margin-bottom: 8px;
+  }
+  .fb-ans-strip {
+    background: rgba(34,197,94,0.12);
+    border: 1px solid rgba(34,197,94,0.35);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 0.92rem;
+    color: #bbf7d0;
+    margin-bottom: 10px;
+    line-height: 1.55;
+  }
+  .fb-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .fb-act-post {
+    padding: 10px 8px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #6366f1);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .fb-act-ans {
+    padding: 10px 8px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #10b981, #0d9488);
+    color: #042f2e;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .fb-act-play {
+    grid-column: 1 / -1;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .fb-act-post:active, .fb-act-ans:active, .fb-act-play:active { transform: scale(0.98); }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%) translateY(20px);
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #022c22;
+    font-weight: 800;
+    font-size: 0.92rem;
+    padding: 11px 18px;
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 9999;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -380,7 +539,8 @@
           <span class="m-sub">เห็นไทย + คำอ่านพม่า ทายภาษาพม่า</span>
         </button>
       </div>
-      <button class="btn-teal" id="btn-open-vocab" onclick="openVocab()">📖 เปิดคลังคำศัพท์ทั้งหมด (148 คำ) ไว้อ่านทบทวน</button>
+      <button class="btn-teal" id="btn-open-vocab" onclick="openVocab()">📖 เปิดคลังคำศัพท์ทั้งหมด (267 คำ) ไว้อ่านทบทวน</button>
+      <button class="btn-fb" id="btn-open-fb" onclick="openFbStudio()">📢 แยกข้อก๊อปโพสต์ลงเฟส (ข้อ 1–267) ✨</button>
     </div>
 
     <div class="card">
@@ -437,7 +597,7 @@
   <div id="screen-vocab" class="hidden">
     <div class="topbar">
       <button class="btn-sm" onclick="goHome()">⬅ กลับหน้าแรก</button>
-      <span style="font-size:0.88rem;color:#cbd5e1;" id="vocab-count">148 คำ</span>
+      <span style="font-size:0.88rem;color:#cbd5e1;" id="vocab-count">267 รายการ</span>
     </div>
     <div class="card">
       <input type="text" class="search-input" id="vocab-search" placeholder="🔍 ค้นหาคำถาม คำตอบ หรือคำอ่านพม่า..." oninput="renderVocab()">
@@ -445,7 +605,37 @@
       <div id="vocab-list"></div>
     </div>
   </div>
+
+  <!-- FACEBOOK POST STUDIO SCREEN -->
+  <div id="screen-fb" class="hidden">
+    <div class="topbar">
+      <button class="btn-sm" onclick="goHome()">⬅ กลับหน้าแรก</button>
+      <span style="font-size:0.88rem;color:#cbd5e1;" id="fb-count">แสดง 267 ข้อ</span>
+    </div>
+    <div class="card">
+      <div class="section-title">📢 แยกคำถามเป็นข้อๆ ก๊อปวางหน้าเฟสได้เลย</div>
+      <div class="mode-grid" style="margin-bottom:8px;">
+        <button class="mode-btn active" id="fb-mode-th2mm" onclick="setFbMode('th2mm')">
+          <span class="m-title">🇹🇭 ไทย ➔ 🇲🇲 พม่า</span>
+          <span class="m-sub">โจทย์ไทย+คำอ่านพม่า ตัวเลือกพม่า</span>
+        </button>
+        <button class="mode-btn" id="fb-mode-mm2th" onclick="setFbMode('mm2th')">
+          <span class="m-title">🇲🇲 พม่า ➔ 🇹🇭 ไทย</span>
+          <span class="m-sub">โจทย์พม่า+คำอ่านไทย ตัวเลือกไทย</span>
+        </button>
+      </div>
+      <div class="fb-toggle-row">
+        <label><input type="checkbox" id="fb-opt-link" checked onchange="renderFbList()"> 🔗 แนบลิงค์กดเช็กเฉลยทันที</label>
+        <label><input type="checkbox" id="fb-opt-tags" checked onchange="renderFbList()"> 🏷️ แนบแฮชแท็ก</label>
+      </div>
+      <input type="text" class="search-input" id="fb-search" placeholder="🔍 ค้นหาเลขข้อ (เช่น #192) หรือคำศัพท์..." oninput="resetFbLimitAndRender()">
+      <div class="vocab-filter" id="fb-filter"></div>
+      <div id="fb-list"></div>
+      <button class="btn-teal hidden" id="btn-fb-more" onclick="loadMoreFb()">⬇️ แสดงเพิ่มอีก 25 ข้อ</button>
+    </div>
+  </div>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
 const CATEGORIES = [
@@ -846,13 +1036,14 @@ function setMode(m) {
 }
 
 function showScreen(id) {
-  ['screen-home', 'screen-quiz', 'screen-result', 'screen-vocab'].forEach(s => {
+  ['screen-home', 'screen-quiz', 'screen-result', 'screen-vocab', 'screen-fb'].forEach(s => {
     document.getElementById(s).classList.toggle('hidden', s !== id);
   });
   window.scrollTo(0, 0);
 }
 
 function goHome() {
+  singleQuestionMode = false;
   showScreen('screen-home');
 }
 
@@ -860,6 +1051,7 @@ function renderCategories() {
   const qaCount = VOCAB.filter(v => QA_CATS.includes(v.cat)).length;
   document.getElementById('header-sub').textContent = `คัดครบ ${VOCAB.length} คำและประโยคใช้จริง พร้อมคำอ่านไทย อักษรพม่า และตัวอย่างคำตอบ`;
   document.getElementById('btn-open-vocab').textContent = `📖 เปิดคลังคำศัพท์ & คำถาม-คำตอบ (${VOCAB.length} รายการ)`;
+  document.getElementById('btn-open-fb').textContent = `📢 แยกข้อก๊อปโพสต์ลงเฟส (ข้อ 1–${VOCAB.length}) ✨`;
   const el = document.getElementById('cat-list');
   let html = `
     <button class="cat-btn all-btn" onclick="startQuiz('all')">
@@ -898,6 +1090,7 @@ function startQaQuiz() {
 }
 
 function startQuiz(catId, customList) {
+  singleQuestionMode = false;
   currentCatId = catId;
   if (customList) {
     quizList = shuffle(customList);
@@ -950,16 +1143,21 @@ function renderQuestion() {
     document.getElementById('q-hint').textContent = 'เลือกความหมายภาษาพม่าที่ถูกต้อง';
   }
 
-  // Build 4 choices (prefer same category first so distractors make sense)
-  const sameCat = VOCAB.filter(v => v.cat === item.cat && v.th !== item.th);
-  const otherCat = VOCAB.filter(v => v.cat !== item.cat && v.th !== item.th);
-  const distractors = shuffle(sameCat).slice(0, 3);
-  while (distractors.length < 3) {
-    const extra = shuffle(otherCat).find(x => !distractors.includes(x));
-    if (!extra) break;
-    distractors.push(extra);
+  // Build 4 choices (if singleQuestionMode, use exact same choices as Facebook post!)
+  let options;
+  if (singleQuestionMode && currentSingleId) {
+    options = getFbOptions(currentSingleId, false).options;
+  } else {
+    const sameCat = VOCAB.filter(v => v.cat === item.cat && v.th !== item.th);
+    const otherCat = VOCAB.filter(v => v.cat !== item.cat && v.th !== item.th);
+    const distractors = shuffle(sameCat).slice(0, 3);
+    while (distractors.length < 3) {
+      const extra = shuffle(otherCat).find(x => !distractors.includes(x));
+      if (!extra) break;
+      distractors.push(extra);
+    }
+    options = shuffle([item, ...distractors]);
   }
-  const options = shuffle([item, ...distractors]);
 
   const choicesEl = document.getElementById('choices');
   choicesEl.innerHTML = '';
@@ -1017,11 +1215,20 @@ function selectAnswer(btn, isCorrect, item) {
   document.getElementById('q-score').textContent = `คะแนน: ${score}`;
   document.getElementById('q-streak').textContent = `🔥 ${streak}`;
   const nextBtn = document.getElementById('btn-next');
-  nextBtn.textContent = idx + 1 < quizList.length ? 'ข้อถัดไป ➔' : 'ดูสรุปคะแนน 🏆';
+  if (singleQuestionMode) {
+    nextBtn.textContent = '🎲 ลองเล่นข้ออื่นอีก 1 ข้อ ➔';
+  } else {
+    nextBtn.textContent = idx + 1 < quizList.length ? 'ข้อถัดไป ➔' : 'ดูสรุปคะแนน 🏆';
+  }
   nextBtn.classList.remove('hidden');
 }
 
 function nextQuestion() {
+  if (singleQuestionMode) {
+    const nextId = Math.floor(Math.random() * VOCAB.length) + 1;
+    startSingleQuestion(nextId);
+    return;
+  }
   idx++;
   if (idx < quizList.length) {
     renderQuestion();
@@ -1104,7 +1311,307 @@ function renderVocab() {
   `).join('');
 }
 
+let singleQuestionMode = false;
+let currentSingleId = null;
+let fbMode = 'th2mm';
+let fbFilterCat = 'qa100';
+let fbLimit = 25;
+const fbChoiceCache = {};
+const NUM_EMOJIS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣'];
+const SITE_URL = 'https://burmesevocab-game.vercel.app/vocab';
+
+function seededShuffle(arr, seed) {
+  const a = arr.slice();
+  let s = seed * 9301 + 49297;
+  for (let i = a.length - 1; i > 0; i--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getFbOptions(id, forceRandom) {
+  if (!forceRandom && fbChoiceCache[id]) return fbChoiceCache[id];
+  const item = VOCAB[id - 1];
+  const sameCat = VOCAB.filter(v => v.cat === item.cat && v.th !== item.th);
+  const otherCat = VOCAB.filter(v => v.cat !== item.cat && v.th !== item.th);
+  const pickFn = forceRandom ? shuffle : (a => seededShuffle(a, id * 17 + 3));
+  const distractors = pickFn(sameCat).slice(0, 3);
+  const extraPool = pickFn(otherCat);
+  for (const ex of extraPool) {
+    if (distractors.length >= 3) break;
+    if (!distractors.includes(ex)) distractors.push(ex);
+  }
+  const options = forceRandom ? shuffle([item, ...distractors]) : seededShuffle([item, ...distractors], id * 31 + 7);
+  const correctIdx = options.indexOf(item);
+  fbChoiceCache[id] = { options, correctIdx };
+  return fbChoiceCache[id];
+}
+
+function buildFbPostText(id) {
+  const item = VOCAB[id - 1];
+  const { options } = getFbOptions(id, false);
+  const includeLink = document.getElementById('fb-opt-link')?.checked ?? true;
+  const includeTags = document.getElementById('fb-opt-tags')?.checked ?? true;
+  const link = `${SITE_URL}?q=${id}&mode=${fbMode}`;
+
+  let lines = [];
+  if (fbMode === 'th2mm') {
+    lines.push(`🇲🇲✨ ทายคำภาษาพม่า วันละข้อ! (ข้อที่ #${id}) ✨🇹🇭`);
+    lines.push(`━━━━━━━━━━━━━━━`);
+    lines.push(`❓ คำถาม: "${item.th}"`);
+    if (item.thMm) lines.push(`🗣️ คำอ่านไทย (พม่า): ${item.thMm}`);
+    lines.push('');
+    lines.push(`👇 ภาษาพม่าพูดว่ายังไงครับ? คอมเมนต์ตัวเลขตอบเลย!`);
+    lines.push('');
+    options.forEach((opt, i) => {
+      lines.push(`${NUM_EMOJIS[i]} ${opt.mm}`);
+      lines.push(`     (${opt.pron})`);
+    });
+  } else {
+    lines.push(`🇹🇭✨ ทายความหมายภาษาพม่า วันละข้อ! (ข้อที่ #${id}) ✨🇲🇲`);
+    lines.push(`━━━━━━━━━━━━━━━`);
+    lines.push(`❓ คำถาม: "${item.mm}"`);
+    lines.push(`🔊 คำอ่าน: ${item.pron}`);
+    lines.push('');
+    lines.push(`👇 แปลเป็นภาษาไทยว่าอะไรครับ? คอมเมนต์ตัวเลขตอบเลย!`);
+    lines.push('');
+    options.forEach((opt, i) => {
+      lines.push(`${NUM_EMOJIS[i]} ${opt.th}`);
+      if (opt.thMm) lines.push(`     (${opt.thMm})`);
+    });
+  }
+
+  lines.push('');
+  lines.push(`💬 พิมพ์ตอบ 1 / 2 / 3 / 4 ใต้โพสต์นี้เลยครับ! 👇`);
+  if (includeLink) {
+    lines.push(`🎯 กดเช็กเฉลยทันที (ข้อนี้ข้อเดียว):`);
+    lines.push(`👉 ${link}`);
+  } else {
+    lines.push(`🎯 ดูเฉลย + ตัวอย่างคำตอบในคอมเมนต์แรกได้เลยครับ!`);
+  }
+  if (includeTags) {
+    lines.push('');
+    lines.push(`#เรียนภาษาพม่า #ภาษาพม่าวันละคำ #ภาษาพม่าสำหรับคนไทย #ทายคำศัพท์พม่า`);
+  }
+  return lines.join('\n');
+}
+
+function buildFbAnswerText(id) {
+  const item = VOCAB[id - 1];
+  const { correctIdx } = getFbOptions(id, false);
+  let lines = [];
+  lines.push(`✅ เฉลยข้อที่ #${id} ครับ! 🎉`);
+  lines.push(`━━━━━━━━━━━━━━━`);
+  lines.push(`🏆 คำตอบที่ถูกต้องคือ ข้อ ${NUM_EMOJIS[correctIdx]}`);
+  lines.push('');
+  lines.push(`🇹🇭 ${item.th}`);
+  if (item.thMm) lines.push(`🗣️ (อ่านไทยแบบพม่า): ${item.thMm}`);
+  lines.push(`🇲🇲 ${item.mm}`);
+  lines.push(`🔊 คำอ่านพม่า: ${item.pron}`);
+  if (item.note) {
+    lines.push(`💡 ทริคจำ: ${item.note}`);
+  }
+  if (item.ansTh) {
+    lines.push('');
+    lines.push(`💬 ตัวอย่างการตอบกลับในชีวิตประจำวัน:`);
+    lines.push(`🇹🇭 ${item.ansTh}${item.ansThMm ? ' (' + item.ansThMm + ')' : ''}`);
+    lines.push(`🇲🇲 ${item.ansMm}`);
+    lines.push(`🔊 คำอ่าน: ${item.ansPron}`);
+  }
+  lines.push('');
+  lines.push(`👏 ใครตอบถูกบ้าง กด ❤️ ให้ตัวเองหน่อยครับ!`);
+  return lines.join('\n');
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function copyText(text, successMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+  } else {
+    fallbackCopy(text, successMsg);
+  }
+}
+
+function fallbackCopy(text, successMsg) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast(successMsg);
+  } catch (e) {
+    showToast('ก๊อปไม่สำเร็จ กรุณาก๊อปจากกล่องข้อความด้านบน');
+  }
+  document.body.removeChild(ta);
+}
+
+function copyFbPost(id) {
+  copyText(buildFbPostText(id), `✅ ก๊อปโพสต์ข้อ #${id} แล้ว! วางหน้าเฟสได้เลย`);
+}
+
+function copyFbAnswer(id) {
+  copyText(buildFbAnswerText(id), `✅ ก๊อปเฉลยข้อ #${id} แล้ว! วางในคอมเมนต์ได้เลย`);
+}
+
+function rerollFbCard(id) {
+  getFbOptions(id, true);
+  renderFbList();
+  showToast(`🎲 สุ่มตัวเลือกข้อ #${id} ใหม่แล้ว`);
+}
+
+function openFbStudio() {
+  showScreen('screen-fb');
+  renderFbFilter();
+  renderFbList();
+}
+
+function setFbMode(m) {
+  fbMode = m;
+  document.getElementById('fb-mode-th2mm').classList.toggle('active', m === 'th2mm');
+  document.getElementById('fb-mode-mm2th').classList.toggle('active', m === 'mm2th');
+  renderFbList();
+}
+
+function renderFbFilter() {
+  const el = document.getElementById('fb-filter');
+  const qaCount = VOCAB.filter(v => QA_CATS.includes(v.cat)).length;
+  let html = `<button class="chip ${fbFilterCat === 'qa100' ? 'active' : ''}" onclick="setFbCat('qa100')">❓ คำถาม ${qaCount} ประโยค</button>`;
+  html += `<button class="chip ${fbFilterCat === 'all' ? 'active' : ''}" onclick="setFbCat('all')">ทั้งหมด (${VOCAB.length})</button>`;
+  CATEGORIES.forEach(c => {
+    html += `<button class="chip ${fbFilterCat === c.id ? 'active' : ''}" onclick="setFbCat('${c.id}')">${c.name}</button>`;
+  });
+  el.innerHTML = html;
+}
+
+function setFbCat(c) {
+  fbFilterCat = c;
+  fbLimit = 25;
+  renderFbFilter();
+  renderFbList();
+}
+
+function resetFbLimitAndRender() {
+  fbLimit = 25;
+  renderFbList();
+}
+
+function loadMoreFb() {
+  fbLimit += 25;
+  renderFbList();
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderFbList() {
+  const q = (document.getElementById('fb-search').value || '').trim().toLowerCase();
+  const qNum = q.replace(/^#/, '');
+  const matched = [];
+  VOCAB.forEach((v, i) => {
+    const id = i + 1;
+    if (fbFilterCat === 'qa100') {
+      if (!QA_CATS.includes(v.cat)) return;
+    } else if (fbFilterCat !== 'all' && v.cat !== fbFilterCat) {
+      return;
+    }
+    if (q) {
+      const hitNum = String(id) === qNum || (`#${id}`) === q;
+      const hitText = v.th.toLowerCase().includes(q)
+        || (v.thMm && v.thMm.includes(q))
+        || v.pron.toLowerCase().includes(q)
+        || v.mm.includes(q)
+        || (v.ansTh && v.ansTh.toLowerCase().includes(q));
+      if (!hitNum && !hitText) return;
+    }
+    matched.push({ id, item: v });
+  });
+
+  document.getElementById('fb-count').textContent = `แสดง ${matched.length} ข้อ`;
+  const visible = matched.slice(0, fbLimit);
+  document.getElementById('fb-list').innerHTML = visible.map(({ id, item }) => {
+    const { correctIdx } = getFbOptions(id, false);
+    const preview = escapeHtml(buildFbPostText(id));
+    const ansSummary = fbMode === 'th2mm'
+      ? `${item.mm} (${item.pron})`
+      : `${item.th}${item.thMm ? ' (' + item.thMm + ')' : ''}`;
+    return `
+      <div class="fb-card">
+        <div class="fb-card-head">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="fb-num">ข้อที่ #${id}</span>
+            <span class="fb-cat">${getCatName(item.cat)}</span>
+          </div>
+          <button class="fb-mini-btn" onclick="rerollFbCard(${id})">🎲 สุ่มตัวเลือก</button>
+        </div>
+        <div class="fb-preview">${preview}</div>
+        <div class="fb-ans-strip">✅ เฉลย: ข้อ <b>${NUM_EMOJIS[correctIdx]}</b> — ${escapeHtml(ansSummary)}${item.ansTh ? '<br>💬 ตัวอย่างคำตอบ: ' + escapeHtml(item.ansTh) + ' (' + escapeHtml(item.ansPron) + ')' : ''}</div>
+        <div class="fb-actions">
+          <button class="fb-act-post" onclick="copyFbPost(${id})">📋 ก๊อปโพสต์ลงเฟส</button>
+          <button class="fb-act-ans" onclick="copyFbAnswer(${id})">✅ ก๊อปเฉลย (คอมเมนต์)</button>
+          <button class="fb-act-play" onclick="playSingleFromFb(${id})">▶️ ทดลองกดเล่นข้อนี้ (เหมือนตอนคนกดลิงค์จากเฟส)</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const moreBtn = document.getElementById('btn-fb-more');
+  if (matched.length > fbLimit) {
+    const remain = matched.length - fbLimit;
+    moreBtn.textContent = `⬇️ แสดงเพิ่ม (เหลืออีก ${remain} ข้อ)`;
+    moreBtn.classList.remove('hidden');
+  } else {
+    moreBtn.classList.add('hidden');
+  }
+}
+
+function playSingleFromFb(id) {
+  setMode(fbMode);
+  startSingleQuestion(id);
+}
+
+function startSingleQuestion(id) {
+  const num = parseInt(id, 10);
+  if (!num || num < 1 || num > VOCAB.length) return;
+  singleQuestionMode = true;
+  currentSingleId = num;
+  currentCatId = 'single';
+  quizList = [VOCAB[num - 1]];
+  wrongList = [];
+  idx = 0;
+  score = 0;
+  streak = 0;
+  showScreen('screen-quiz');
+  renderQuestion();
+  document.getElementById('q-counter').textContent = `ข้อที่ #${num}`;
+}
+
+function checkUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  const q = params.get('q');
+  const m = params.get('mode');
+  if (m === 'th2mm' || m === 'mm2th') setMode(m);
+  if (q) {
+    if (!m) setMode('th2mm');
+    startSingleQuestion(q);
+  }
+}
+
 renderCategories();
+checkUrlParams();
 </script>
 </body>
 </html>
