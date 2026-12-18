@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>เกมส์ทายคำศัพท์ภาษาพม่า (สำหรับคนไทย)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273449;
+    --border: rgba(255,255,255,0.10);
+    --gold: #f59e0b;
+    --gold-light: #fcd34d;
+    --teal: #14b8a6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #38bdf8;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: 'Noto Sans Thai', 'Noto Sans Myanmar', sans-serif;
+    background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 14px 12px 40px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  .header {
+    text-align: center;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, rgba(245,158,11,0.18), rgba(20,184,166,0.15));
+    border: 1px solid rgba(245,158,11,0.35);
+    border-radius: 18px;
+    margin-bottom: 14px;
+  }
+  .header h1 {
+    margin: 0 0 4px;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--gold-light);
+  }
+  .header p { margin: 0; font-size: 0.9rem; color: #cbd5e1; }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .btn-sm {
+    background: var(--card2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-sm:active { transform: scale(0.97); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gold-light);
+    margin: 0 0 10px;
+  }
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .mode-btn {
+    padding: 12px 10px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.15s;
+  }
+  .mode-btn.active {
+    border-color: var(--gold);
+    background: rgba(245,158,11,0.16);
+  }
+  .mode-btn .m-title { font-weight: 800; font-size: 0.96rem; display: block; margin-bottom: 3px; }
+  .mode-btn .m-sub { font-size: 0.78rem; color: var(--muted); }
+  .cat-list { display: grid; gap: 9px; }
+  .cat-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    padding: 13px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+  .cat-btn:hover { border-color: var(--teal); }
+  .cat-btn:active { transform: scale(0.98); }
+  .cat-btn.all-btn {
+    background: linear-gradient(135deg, #d97706, #b45309);
+    border-color: #fbbf24;
+  }
+  .cat-name { font-weight: 700; font-size: 0.98rem; }
+  .cat-sub { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+  .badge {
+    background: rgba(0,0,0,0.28);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .stats-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .pill {
+    background: var(--card2);
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .pill.score { color: var(--gold-light); }
+  .pill.streak { color: #fb923c; }
+  .progress-bar {
+    height: 8px;
+    background: #0f172a;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--teal), var(--gold));
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .q-box {
+    text-align: center;
+    padding: 20px 14px;
+    background: linear-gradient(180deg, #0f172a, #172033);
+    border: 1px solid rgba(56,189,248,0.25);
+    border-radius: 16px;
+    margin-bottom: 14px;
+  }
+  .q-cat {
+    display: inline-block;
+    font-size: 0.78rem;
+    color: var(--blue);
+    background: rgba(56,189,248,0.12);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .q-main {
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.45;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+  .q-mm {
+    font-family: 'Noto Sans Myanmar', sans-serif;
+    font-size: 1.3rem;
+    color: var(--gold-light);
+    line-height: 1.6;
+  }
+  .q-hint {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .choices { display: grid; gap: 10px; }
+  .choice-btn {
+    width: 100%;
+    text-align: left;
+    padding: 13px 14px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.12s;
+    line-height: 1.45;
+  }
+  .choice-btn:active:not(:disabled) { transform: scale(0.985); }
+  .choice-btn .c-mm {
+    display: block;
+    font-family: 'Noto Sans Myanmar', sans-serif;
+    font-size: 0.92rem;
+    color: #cbd5e1;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+  .choice-btn.correct {
+    border-color: var(--green);
+    background: rgba(34,197,94,0.22);
+    color: #dcfce7;
+  }
+  .choice-btn.wrong {
+    border-color: var(--red);
+    background: rgba(239,68,68,0.22);
+    color: #fee2e2;
+  }
+  .feedback {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 0.94rem;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback.ok { display: block; background: rgba(34,197,94,0.16); border: 1px solid rgba(34,197,94,0.45); color: #bbf7d0; }
+  .feedback.no { display: block; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.45); color: #fecaca; }
+  .btn-primary {
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-teal {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #14b8a6, #0d9488);
+    color: #042f2e;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .result-score {
+    text-align: center;
+    padding: 18px 10px;
+  }
+  .result-big {
+    font-size: 2.8rem;
+    font-weight: 800;
+    color: var(--gold-light);
+    margin: 6px 0;
+  }
+  .vocab-filter {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  .chip {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+  .search-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+  }
+  .vocab-item {
+    padding: 11px 12px;
+    background: var(--card2);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .vocab-th { font-weight: 700; font-size: 0.98rem; color: #fff; }
+  .vocab-pron { color: var(--gold-light); font-weight: 700; font-size: 0.95rem; margin-top: 2px; }
+  .vocab-mm { font-family: 'Noto Sans Myanmar', sans-serif; color: #94a3b8; font-size: 0.92rem; margin-top: 2px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>🇲🇲 เกมส์ทายคำศัพท์ภาษาพม่า</h1>
+    <p id="header-sub">คัดครบ 148 คำและประโยคใช้จริง พร้อมคำอ่านไทยและอักษรพม่า</p>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div id="screen-home">
+    <div class="card">
+      <div class="section-title">1. เลือกโหมดการเล่น</div>
+      <div class="mode-grid">
+        <button class="mode-btn active" id="mode-mm2th" onclick="setMode('mm2th')">
+          <span class="m-title">พม่า ➔ ไทย</span>
+          <span class="m-sub">เห็นคำอ่านพม่า ทายความหมายไทย</span>
+        </button>
+        <button class="mode-btn" id="mode-th2mm" onclick="setMode('th2mm')">
+          <span class="m-title">ไทย ➔ พม่า</span>
+          <span class="m-sub">เห็นภาษาไทย ทายคำพูดพม่า</span>
+        </button>
+      </div>
+      <button class="btn-teal" id="btn-open-vocab" onclick="openVocab()">📖 เปิดคลังคำศัพท์ทั้งหมด (148 คำ) ไว้อ่านทบทวน</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title">2. เลือกหมวดที่ต้องการเล่น</div>
+      <div class="cat-list" id="cat-list"></div>
+    </div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="screen-quiz" class="hidden">
+    <div class="topbar">
+      <button class="btn-sm" onclick="goHome()">⬅ หน้าแรก</button>
+      <button class="btn-sm" id="btn-sound" onclick="toggleSound()">🔊 เสียง: เปิด</button>
+    </div>
+
+    <div class="card">
+      <div class="stats-row">
+        <span class="pill" id="q-counter">ข้อ 1 / 15</span>
+        <span class="pill score" id="q-score">คะแนน: 0</span>
+        <span class="pill streak" id="q-streak">🔥 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+      <div class="q-box">
+        <div class="q-cat" id="q-cat">หมวด</div>
+        <div class="q-main" id="q-main">...</div>
+        <div class="q-mm" id="q-mm"></div>
+        <div class="q-hint" id="q-hint"></div>
+      </div>
+
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn-primary hidden" id="btn-next" onclick="nextQuestion()">ข้อถัดไป ➔</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="screen-result" class="hidden">
+    <div class="card result-score">
+      <div id="res-emoji" style="font-size:3rem;">🏆</div>
+      <h2 id="res-title" style="margin:6px 0 4px;">เก่งมากครับ!</h2>
+      <div class="result-big" id="res-score">0 / 0</div>
+      <p id="res-sub" style="color:#cbd5e1;margin:0 0 14px;"></p>
+      <button class="btn-primary hidden" id="btn-retry-wrong" onclick="retryWrong()">🔁 ฝึกซ้ำเฉพาะข้อที่ตอบผิด</button>
+      <button class="btn-teal" onclick="replayCurrent()">🔄 เล่นหมวดนี้อีกครั้ง</button>
+      <button class="btn-sm" style="width:100%;margin-top:8px;padding:11px;" onclick="goHome()">🏠 กลับหน้าเลือกหมวด</button>
+    </div>
+  </div>
+
+  <!-- VOCAB LIST SCREEN -->
+  <div id="screen-vocab" class="hidden">
+    <div class="topbar">
+      <button class="btn-sm" onclick="goHome()">⬅ กลับหน้าแรก</button>
+      <span style="font-size:0.88rem;color:#cbd5e1;" id="vocab-count">148 คำ</span>
+    </div>
+    <div class="card">
+      <input type="text" class="search-input" id="vocab-search" placeholder="🔍 ค้นหาคำไทย หรือ คำอ่านพม่า..." oninput="renderVocab()">
+      <div class="vocab-filter" id="vocab-filter"></div>
+      <div id="vocab-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = [
+  { id: 'request', name: '🛒 สิ่งของ & การขอสิ่งของ', desc: 'น้ำ, หมวก, กางเกง, ขนมปัง, ลักษณะนาม และประโยคขอ...' },
+  { id: 'position', name: '📍 ตำแหน่ง & ทิศทาง', desc: 'ด้านบน, ด้านล่าง, ซ้าย, ขวา, หน้า, หลัง, ใน, นอก' },
+  { id: 'pronoun', name: '👤 สรรพนาม & ความเป็นเจ้าของ', desc: 'ผม, ดิฉัน, เขา, พ่อ, แม่, นิสัยของ..., โรงงานของผม, แฟนของเธอ' },
+  { id: 'work', name: '🏭 คำศัพท์ & กฎระเบียบทำงาน (ห้าม/อย่า)', desc: 'ทิ้งขยะ, โกหก, ขโมย, ห้ามใช้โทรศัพท์, อย่ามาสาย, อย่าลืม' },
+  { id: 'place', name: '🚗 การเดินทาง & สถานที่ปลายทาง', desc: 'ไปโรงงาน, สถานทูตไทย, จะไป, ไม่ไปแล้ว, ไม่อยากไป' },
+  { id: 'give', name: '🎁 การให้ & ซื้อให้ (เป แด่)', desc: 'ให้เสื้อ, ให้เงินพ่อแม่, ซื้อรถให้, ให้ของขวัญ, และ' },
+  { id: 'daily', name: '💬 ประโยคสนทนาที่ใช้บ่อย', desc: 'รับลูกค้า, รักครอบครัว, อยากซื้อบ้าน, นิสัยดี' },
+  { id: 'intro', name: '👋 การแนะนำตัวเอง & ทักทาย', desc: 'ชื่ออะไร, ผมชื่อ..., ยินดีที่ได้รู้จัก, เช่นกัน, เรียกยังไง' },
+  { id: 'location_act', name: '🏠 สิ่งของในบ้าน & บอกตำแหน่งกิจกรรม', desc: 'โต๊ะ, เก้าอี้, ทีวี, พรม, หน้าต่าง, นั่งอยู่บน..., ฝนตกข้างนอก' },
+  { id: 'work_talk', name: '📞 การสื่อสาร & ติดตามงาน', desc: 'โทรหาหรือยัง, ทำงานเสร็จหรือยัง, ใกล้จะเสร็จแล้ว, ทั้งหมด' },
+  { id: 'time', name: '⏰ เวลา & เมื่อไหร่ (บทที่ 7)', desc: 'เมื่อไหร่ (อดีต/อนาคต), ประมาณ, ภายใน, 1-3 วัน, สัปดาห์นี้' }
+];
+
+const VOCAB = [
+  // 1. สิ่งของ & การขอสิ่งของ (16)
+  { cat: 'request', th: 'ขอ ... หน่อยค่ะ/ครับ', pron: '... เป บ่า', mm: '... ပေးပါ။', note: 'เป = ให้, บ่า = ค่ะ/ครับ (คำสุภาพ)' },
+  { cat: 'request', th: 'น้ำ', pron: 'เหย่', mm: 'ရေ' },
+  { cat: 'request', th: 'แก้ว (ลักษณะนาม)', pron: 'แควด', mm: 'ခွက်' },
+  { cat: 'request', th: '1 ลัง', pron: 'ตะ ผ่า', mm: 'တစ်ဖာ' },
+  { cat: 'request', th: 'ขวด', pron: 'ปะ ลิน', mm: 'ပုလင်း' },
+  { cat: 'request', th: 'โค้ก', pron: 'โก่ ก่า โก่ หล่า', mm: 'ကိုကာကိုလာ' },
+  { cat: 'request', th: 'หมวก', pron: 'โอ๊ก โทก', mm: 'ဦးထုပ်' },
+  { cat: 'request', th: 'ใบ / ลูก / ฟอง (ลักษณะนาม)', pron: 'โลง', mm: 'လုံး' },
+  { cat: 'request', th: 'กางเกง', pron: 'บ้อง บี่', mm: 'ဘောင်းဘီ' },
+  { cat: 'request', th: 'ตัว (ลักษณะนามเสื้อผ้า)', pron: 'แถ่', mm: 'ထည်' },
+  { cat: 'request', th: 'ขนมปัง', pron: 'เป่าง์ โม่ง', mm: 'ပေါင်မုန့်' },
+  { cat: 'request', th: 'ชิ้น (ลักษณะนาม)', pron: 'คุ', mm: 'ခု' },
+  { cat: 'request', th: 'มังคุด', pron: 'มีน กุ๊ด ตี', mm: 'မင်းကွတ်သီး' },
+  { cat: 'request', th: 'ไข่ไก่', pron: 'แจ๊ะ อุ๊', mm: 'ကြက်ဥ' },
+  { cat: 'request', th: 'ไข่เป็ด', pron: 'แบ อุ๊', mm: 'ဘဲဥ' },
+  { cat: 'request', th: '1 โหล', pron: 'ต่า สิน', mm: 'ဒါဇင်' },
+
+  // 2. ตำแหน่ง & ทิศทาง (11)
+  { cat: 'position', th: 'ด้านบน / บน', pron: 'อะ ป่อ หม่า (ป่อ หม่า)', mm: 'အပေါ်မှာ' },
+  { cat: 'position', th: 'ด้านล่าง / ใต้', pron: 'เอ้า หม่า', mm: 'အောက်မှာ' },
+  { cat: 'position', th: 'ด้านข้าง', pron: 'เบ หม่า', mm: 'ဘေးမှာ' },
+  { cat: 'position', th: 'ด้านขวา', pron: 'งย่า แบ๊ะ หม่า', mm: 'ညာဘက်မှာ' },
+  { cat: 'position', th: 'ด้านซ้าย', pron: 'แบ่ แบ๊ะ หม่า', mm: 'ဘယ်ဘက်မှာ' },
+  { cat: 'position', th: 'ด้านหน้า', pron: 'อะ เฉ่ะ หม่า (เฉ่ะ หม่า)', mm: 'အရှေ့မှာ' },
+  { cat: 'position', th: 'ด้านหลัง', pron: 'อะ เน่า หม่า (เน่า หม่า)', mm: 'အနောက်မှာ' },
+  { cat: 'position', th: 'ด้านใน', pron: 'อะ แท หม่า (แท หม่า)', mm: 'အထဲမှာ' },
+  { cat: 'position', th: 'ด้านนอก / ข้างนอก', pron: 'อะ ปยิ่น หม่า', mm: 'အပြင်မှာ' },
+  { cat: 'position', th: 'บุคคลภายนอก', pron: 'อะ ปยิ่น หลู่', mm: 'အပြင်လူ' },
+  { cat: 'position', th: 'ห้ามเข้า / อย่าเข้า', pron: 'หมะ หวิ่น แน่ะ', mm: 'မဝင်နဲ့' },
+
+  // 3. สรรพนาม & ความเป็นเจ้าของ (15)
+  { cat: 'pronoun', th: 'ผม (ประธาน)', pron: 'จะ หน่อ (ก๊ะ)', mm: 'ကျွန်တော် (က)' },
+  { cat: 'pronoun', th: 'ผม (กรรม)', pron: 'จะ เน่าะ โก่', mm: 'ကျွန်တော့်ကို' },
+  { cat: 'pronoun', th: 'ดิฉัน (ประธาน / กรรม)', pron: 'จะ ม่ะ (ก๊ะ) / จะ ม่ะ โก่', mm: 'ကျွန်မ (က) / ကျွန်မကို' },
+  { cat: 'pronoun', th: 'เขา (ประธาน / กรรม)', pron: 'ตู่ (ก๊ะ) / ตุ๊ โก่', mm: 'သူ (က) / သူ့ကို' },
+  { cat: 'pronoun', th: 'เธอ / แก (ประธาน / กรรม)', pron: 'มิน (ก๊ะ) / มิน โก่', mm: 'မင်း (က) / မင်းကို' },
+  { cat: 'pronoun', th: 'เรา / กู (ประธาน / กรรม)', pron: 'หง่า (ก๊ะ) / หง๊ะ โก่', mm: 'ငါ (က) / ငါ့ကို' },
+  { cat: 'pronoun', th: 'คุณพ่อ (ประธาน / กรรม)', pron: 'อะ เผ่ / อะ เพ่ะ โก่', mm: 'အဖေ / အဖေ့ကို' },
+  { cat: 'pronoun', th: 'คุณแม่ (ประธาน / กรรม)', pron: 'อะ เหม่ / อะ เม่ะ โก่', mm: 'အမေ / အမေ့ကို' },
+  { cat: 'pronoun', th: 'นิสัยของดิฉัน', pron: 'จะ ม่ะ แย่ะ อะ จิ้น', mm: 'ကျွန်မရဲ့အကျင့်' },
+  { cat: 'pronoun', th: 'ลูกชายของคุณครู (หญิง)', pron: 'สะ หย่า ม่ะ แย่ะ ตา', mm: 'ဆရာမရဲ့သား' },
+  { cat: 'pronoun', th: 'กษัตริย์ของไทย', pron: 'ไท แย่ะ บะ หยิ่น', mm: 'ထိုင်းရဲ့ဘုရင်' },
+  { cat: 'pronoun', th: 'คุณแม่ของเพื่อน', pron: 'ตะ แหง่ ชิน แย่ะ อะ เหม่', mm: 'သူငယ်ချင်းရဲ့အမေ' },
+  { cat: 'pronoun', th: 'หนังสือของลูกชาย', pron: 'ตา แย่ะ ส่า โอ๊ก', mm: 'သားရဲ့စာအုပ်' },
+  { cat: 'pronoun', th: 'ขนมของลูกสาว', pron: 'ตะ มี แย่ะ โม่ง', mm: 'သမီးရဲ့မုန့်' },
+  { cat: 'pronoun', th: 'คนงานของพ่อ', pron: 'อะ เพ่ะ แย่ะ อะ โลก ตะ มา', mm: 'အဖေ့ရဲ့အလုပ်သမား' },
+  { cat: 'pronoun', th: 'โรงงานของผม', pron: 'จะ เน่าะ (แย่ะ) แซด โหย่ง', mm: 'ကျွန်တော့်ရဲ့စက်ရုံ' },
+  { cat: 'pronoun', th: 'หมาของดิฉัน', pron: 'จะ ม่ะ (แย่ะ) คเว', mm: 'ကျွန်မရဲ့ခွေး' },
+  { cat: 'pronoun', th: 'เงินของเขา', pron: 'ตุ๊ (แย่ะ) ไป๊ สั่น', mm: 'သူ့ရဲ့ပိုက်ဆံ' },
+  { cat: 'pronoun', th: 'แฟนของเธอ', pron: 'มิน (แย่ะ) ชิ๊ด ตู่', mm: 'မင်းရဲ့ချစ်သူ' },
+  { cat: 'pronoun', th: 'การบ้านของเรา', pron: 'หง๊ะ (แย่ะ) เอ่ง ส่า', mm: 'ငါ့ရဲ့အိမ်စာ' },
+  { cat: 'pronoun', th: 'กับข้าวของคุณพ่อ', pron: 'อะ เพ่ะ (แย่ะ) ฮิน', mm: 'အဖေ့ရဲ့ဟင်း' },
+  { cat: 'pronoun', th: 'กระเป๋าของคุณแม่', pron: 'อะ เม่ะ (แย่ะ) เอ๊ก', mm: 'အမေ့ရဲ့အိတ်' },
+
+  // 4. คำศัพท์ & กฎระเบียบโรงงาน (ห้าม / อย่า...) (18)
+  { cat: 'work', th: 'ขยะ', pron: 'อะ โม่', mm: 'အမှိုက်' },
+  { cat: 'work', th: 'ถังขยะ', pron: 'อะ โม่ โป่ง', mm: 'အမှိုက်ပုံး' },
+  { cat: 'work', th: 'รถขยะ', pron: 'อะ โม่ กา', mm: 'အမှိုက်ကား' },
+  { cat: 'work', th: 'ถุงขยะ', pron: 'อะ โม่ เอ๊ก', mm: 'အမှိုက်အိတ်' },
+  { cat: 'work', th: 'ทิ้ง', pron: 'ปยิ๊ด แด่', mm: 'ပစ်တယ်' },
+  { cat: 'work', th: 'อย่าทิ้งขยะตรงนี้', pron: 'ดี่ หม่า อะ โม่ หมะ ปยิ๊ด แน่ะ', mm: 'ဒီမှာ အမှိုက် မပစ်နဲ့' },
+  { cat: 'work', th: 'โกหก', pron: 'เหล่ง แด่', mm: 'လိမ်တယ်' },
+  { cat: 'work', th: 'อย่าโกหก', pron: 'หมะ เหล่ง แน่ะ', mm: 'မလိမ်နဲ့' },
+  { cat: 'work', th: 'ขโมย', pron: 'โค แด่', mm: 'ခိုးတယ်' },
+  { cat: 'work', th: 'คนขโมย / ขโมย (คน)', pron: 'ตะ โค', mm: 'သူခိုး' },
+  { cat: 'work', th: 'อย่าขโมยของ', pron: 'ปยิ๊ด ซี หมะ โค แน่ะ', mm: 'ပစ္စည်း မခိုးနဲ့' },
+  { cat: 'work', th: 'อย่าใช้โทรศัพท์', pron: 'โฟง หมะ โตง แน่ะ', mm: 'ဖုန်း မသုံးနဲ့' },
+  { cat: 'work', th: 'อย่าใช้โทรศัพท์ขณะทำงาน', pron: 'อะ โลก เฉ่ง หม่า โฟง หมะ โตง แน่ะ', mm: 'အလုပ်ချိန်မှာ ဖုန်း မသုံးနဲ့' },
+  { cat: 'work', th: 'สาย (มาสาย)', pron: 'เน่า จ๊ะ แด่', mm: 'နောက်ကျတယ်' },
+  { cat: 'work', th: 'ไม่สาย', pron: 'เน่า หมะ จ๊ะ บู', mm: 'နောက်မကျဘူး' },
+  { cat: 'work', th: 'อย่ามาทำงานสาย', pron: 'อะ โลก หล่า ด่า เน่า หมะ จ๊ะ แน่ะ', mm: 'အလုပ်လာတာ နောက်မကျနဲ့' },
+  { cat: 'work', th: 'ลืม', pron: 'เม่ะ แด่', mm: 'မေ့တယ်' },
+  { cat: 'work', th: 'อย่าลืมนะ', pron: 'หมะ เม่ะ แน่ะ น้อ', mm: 'မမေ့နဲ့နော်' },
+
+  // 5. การเดินทาง & สถานที่ปลายทาง (11)
+  { cat: 'place', th: 'โรงงาน', pron: 'แซด โหย่ง', mm: 'စက်ရုံ' },
+  { cat: 'place', th: 'สถานทูตไทย', pron: 'ไท ตั่น โยง', mm: 'ထိုင်းသံရုံး' },
+  { cat: 'place', th: 'วันนี้ผมจะไปที่โรงงาน', pron: 'ดี่ เน่ะ จะ หน่อ แซด โหย่ง โก่ ตวา แหม่', mm: 'ဒီနေ့ ကျွန်တော် စက်ရုံကို သွားမယ်' },
+  { cat: 'place', th: 'ดิฉันอยากไปพุกาม', pron: 'จะ ม่ะ บะ กั่น โก่ ตวา ฉิ่น แด่', mm: 'ကျွန်မ ပုဂံကို သွားချင်တယ်' },
+  { cat: 'place', th: 'เมื่อวานครอบครัวของดิฉันไปเจดีย์ชเวดากอง', pron: 'มะเน่ะก๊ะ จะม่ะแย่ะ มิตาซุ เฉว่ดะโก่ง ผะยา โก่ ตวา แด่', mm: 'မနေ့က ကျွန်မရဲ့မိသားစု ရွှေတိဂုံဘုရားကို သွားတယ်။' },
+  { cat: 'place', th: 'พรุ่งนี้เธอจะไปสถานทูตไทยไหม', pron: 'มิน มะแนดผยั่น ไท ตั่นโยง โก่ ตวา หม่า ลา', mm: 'မင်း မနက်ဖြန် ထိုင်းသံရုံးကို သွားမှာလား။' },
+  { cat: 'place', th: 'จะไป', pron: 'ตวา แหม่', mm: 'သွားမယ်' },
+  { cat: 'place', th: 'ไม่ไปแล้ว', pron: 'หมะ ตวา เด๊าะ บู', mm: 'မသွားတော့ဘူး' },
+  { cat: 'place', th: 'ไม่อยากไป', pron: 'หมะ ตวา ฉิ่น บู', mm: 'မသွားချင်ဘူး' },
+  { cat: 'place', th: 'ยังไม่อยากไป', pron: 'หมะ ตวา ฉิ่น เต บู', mm: 'မသွားချင်သေးဘူး' },
+  { cat: 'place', th: 'คิดว่าจะไปสัปดาห์หน้า', pron: 'เน่า ตะ ปั๊ด ตวา แหม่ ถิ่น แด่', mm: 'နောက်တစ်ပတ် သွားမယ် ထင်တယ်' },
+
+  // 6. การให้ & ซื้อให้ (เป แด่) (9)
+  { cat: 'give', th: 'ให้ (กริยา)', pron: 'เป แด่', mm: 'ပေးတယ်' },
+  { cat: 'give', th: 'พ่อแม่', pron: 'มิ บ๊ะ', mm: 'မိဘ' },
+  { cat: 'give', th: 'ให้เสื้อ', pron: 'เอ้ง จี่ เป แด่', mm: 'အင်္ကျီပေးတယ်' },
+  { cat: 'give', th: 'คุณแม่ให้เสื้อดิฉัน 1 ตัว', pron: 'อะ เหม่ ก๊ะ จะ ม่ะ โก่ เอ้ง จี่ ตะ แถ่ เป แด่', mm: 'အမေက ကျွန်မကို အင်္ကျီတစ်ထည်ပေးတယ်' },
+  { cat: 'give', th: 'คุณแม่ซื้อเสื้อให้ดิฉัน 1 ตัว', pron: 'อะ เหม่ ก๊ะ จะ ม่ะ โก่ เอ้ง จี่ ตะ แถ่ แหว่ เป แด่', mm: 'အမေက ကျွန်မကို အင်္ကျီတစ်ထည် ဝယ်ပေးတယ်' },
+  { cat: 'give', th: 'ผมให้เงินพ่อแม่', pron: 'จะ หน่อ มิ บ๊ะ โก่ ไป๊ สั่น เป แด่', mm: 'ကျွန်တော် မိဘကို ပိုက်ဆံပေးတယ်' },
+  { cat: 'give', th: 'ผมให้เงินน้องสาวและน้องชาย', pron: 'จะ หน่อ งยี่ม่ะเล แน่ะ งยี่เล โก่ ไป๊ สั่น เป แด่', mm: 'ကျွန်တော် ညီမလေးနဲ့ ညီလေးကို ပိုက်ဆံပေးတယ်' },
+  { cat: 'give', th: 'พี่ชายให้รถผม 1 คัน', pron: 'อะ โก่ ก๊ะ จะ เน่าะ โก่ กา ตะ ซี เป แด่', mm: 'အစ်ကိုက ကျွန်တော့်ကို ကားတစ်စီးပေးတယ်' },
+  { cat: 'give', th: 'เพื่อนให้ของขวัญดิฉัน', pron: 'ตะ แหง่ ชิน ก๊ะ จะ ม่ะ โก่ แลด เส่าง์ เป แด่', mm: 'သူငယ်ချင်းက ကျွန်မကို လက်ဆောင်ပေးတယ်။' },
+  { cat: 'give', th: 'และ (คำเชื่อม)', pron: 'แน่ะ', mm: 'နဲ့' },
+  { cat: 'give', th: 'คุณแม่ให้เสื้อดิฉัน', pron: 'อะ เหม่ (ก๊ะ) จะ ม่ะ โก่ เอ้ง จี่ เป แด่', mm: 'အမေက ကျွန်မကို အင်္ကျီပေးတယ်' },
+  { cat: 'give', th: 'พี่ชายซื้อรถให้ผม', pron: 'อะ โก่ (ก๊ะ) จะ เน่าะ โก่ กา แหว่ เป แด่', mm: 'အစ်ကိုက ကျွန်တော့်ကို ကားဝယ်ပေးတယ်' },
+
+  // 7. ประโยคสนทนาที่ใช้บ่อย (10)
+  { cat: 'daily', th: 'ดี / เก่ง', pron: 'กอง แด่ / เตาร์ แด่', mm: 'ကောင်းတယ် / တော်တယ်' },
+  { cat: 'daily', th: 'นิสัยดี', pron: 'อะ จิ้น กอง แด่', mm: 'အကျင့်ကောင်းတယ်' },
+  { cat: 'daily', th: 'แมวของลูกสาว', pron: 'ตะ มี แย่ะ เจ่าง์', mm: 'သမီးရဲ့ကြောင်' },
+  { cat: 'daily', th: 'เสื้อของน้องชาย', pron: 'งยี่ เล แย่ะ เอ้ง จี่', mm: 'ညီလေးရဲ့အင်္ကျီ' },
+  { cat: 'daily', th: 'กระเป๋าของเขา', pron: 'ตุ๊ แย่ะ เอ๊ก', mm: 'သူ့ရဲ့အိတ်' },
+  { cat: 'daily', th: 'ขอน้ำ 1 แก้วหน่อยค่ะ', pron: 'เหย่ ตะ แควด เป บ่า', mm: 'ရေတစ်ခွက်ပေးပါ။' },
+  { cat: 'daily', th: 'ฉันจะไปรับลูกค้าพรุ่งนี้', pron: 'มะแนดผยั่น จะม่ะ แอ๊ะแต่ โก่ ตวา โจ่ แหม่', mm: 'မနက်ဖြန် ကျွန်မ ဧည့်သည်ကို သွားကြိုမယ်။' },
+  { cat: 'daily', th: 'ผมรักครอบครัวของผม', pron: 'จะ หน่อ จะ เน่าะ มิ ตา ซุ โก่ ชิ๊ด แด่', mm: 'ကျွန်တော် ကျွန်တော့်မိသားစုကို ချစ်တယ်။' },
+  { cat: 'daily', th: 'ผมอยากซื้อบ้านหลังนี้ แต่คุณแม่ไม่อยากซื้อ', pron: 'จะหน่อ ก๊ะ ดี่ เอ่ง โก่ แหว่ ฉิ่น แด่ ด่า เบ่ แม่ะ อะเหม่ ก๊ะ หมะ แหว่ ฉิ่น บู', mm: 'ကျွန်တော်က ဒီအိမ်ကို ဝယ်ချင်တယ်။ ဒါပေမဲ့ အမေက မဝယ်ချင်ဘူး။' },
+  { cat: 'daily', th: 'ที่พี่พูดอย่าลืมนะ', pron: 'อะ ม่ะ / อะ โก่ ปยอ ด่า หมะ เม่ะ แน่ะ น้อ', mm: 'အစ်မ / အစ်ကို ပြောတာ မမေ့နဲ့နော်' },
+
+  // 8. การแนะนำตัวเอง & ทักทาย (12)
+  { cat: 'intro', th: 'ลูกสาว / หนู', pron: 'ตะ มี', mm: 'သမီး' },
+  { cat: 'intro', th: 'ชื่อ', pron: 'หน่ำ แหม่', mm: 'နာမည်' },
+  { cat: 'intro', th: 'เรียก', pron: 'ข่อ แด่', mm: 'ခေါ်တယ်' },
+  { cat: 'intro', th: 'ยังไง / อย่างไร (How)', pron: 'แบ่ โหล่ แล', mm: 'ဘယ်လိုလဲ' },
+  { cat: 'intro', th: 'เรียกยังไง', pron: 'แบ่ โหล่ ข่อ แล', mm: 'ဘယ်လိုခေါ်လဲ' },
+  { cat: 'intro', th: '...ชื่ออะไรครับ/คะ', pron: '...หน่ำ แหม่ แบ่ โหล่ ข่อ แล', mm: '...နာမည် ဘယ်လိုခေါ်လဲ။' },
+  { cat: 'intro', th: 'ผมชื่อ ... ครับ', pron: 'จะ เน่าะ หน่ำ แหม่ ก๊ะ ... บ่า', mm: 'ကျွန်တော့်နာမည်က ... ပါ။' },
+  { cat: 'intro', th: 'ดิฉันชื่อ ... ค่ะ', pron: 'จะ ม่ะ หน่ำ แหม่ ก๊ะ ... บ่า', mm: 'ကျွန်မနာမည်က ... ပါ။' },
+  { cat: 'intro', th: 'หนูชื่อ ... ค่ะ', pron: 'ตะ มี หน่ำ แหม่ ก๊ะ ... บ่า', mm: 'သမီးနာမည်က ... ပါ။' },
+  { cat: 'intro', th: 'ยินดีที่ได้รู้จักครับ/ค่ะ', pron: 'เตว้ ยะ ด่า วิ้น ต่า บ่า แด่', mm: 'တွေ့ရတာဝမ်းသာပါတယ်။' },
+  { cat: 'intro', th: 'ค่ะ / ครับ (คำรับ)', pron: 'โฮก แก๊ะ', mm: 'ဟုတ်ကဲ့။' },
+  { cat: 'intro', th: 'เช่นกันค่ะ/ครับ', pron: 'อะ ตู่ ตู่ บ่า แบ', mm: 'အတူတူပါပဲ' },
+
+  // 9. สิ่งของในบ้าน & บอกตำแหน่งกิจกรรม (20)
+  { cat: 'location_act', th: 'นาฬิกาแขวน', pron: 'ต่าย กั๊ด หน่า หยี่', mm: 'တိုင်ကပ်နာရီ' },
+  { cat: 'location_act', th: 'ทีวี', pron: 'ตี่ หวี่', mm: 'တီဗီ' },
+  { cat: 'location_act', th: 'พรม', pron: 'ก่อ ซอ', mm: 'ကော်ဇော' },
+  { cat: 'location_act', th: 'โต๊ะ', pron: 'สะ บแว', mm: 'စားပွဲ' },
+  { cat: 'location_act', th: 'หน้าต่าง', pron: 'ปะ ดิน เป้า', mm: 'ပြတင်းပေါက်' },
+  { cat: 'location_act', th: 'เก้าอี้', pron: 'ก ล ถ่าย (กะ ละ ถ่าย)', mm: 'ကုလားထိုင်' },
+  { cat: 'location_act', th: 'ตู้เสื้อผ้า / ตู้', pron: 'บี่ โหร่', mm: 'ဗီရို' },
+  { cat: 'location_act', th: 'บันได', pron: 'เหล่ กา', mm: 'လှေကား' },
+  { cat: 'location_act', th: 'ห้องน้ำ', pron: 'เอ่ง ต่า', mm: 'အိမ်သာ' },
+  { cat: 'location_act', th: 'มีนาฬิกาแขวน 1 เรือนอยู่บนทีวี', pron: 'ตี่ หวี่ ป่อ หม่า ต่าย กั๊ด หน่า หยี่ ตะ โลง ชิ แด่', mm: 'တီဗီပေါ်မှာ တိုင်ကပ်နာရီ တစ်လုံး ရှိတယ်။' },
+  { cat: 'location_act', th: 'แมว 1 ตัวนั่งอยู่บนโต๊ะ', pron: 'สะ บแว ป่อ หม่า เจ่าง์ ตะ ก่อง ถ่าย เหน่ แด่', mm: 'စားပွဲပေါ်မှာ ကြောင်တစ်ကောင် ထိုင်နေတယ်။' },
+  { cat: 'location_act', th: 'คุณแม่นั่งอยู่บนเก้าอี้', pron: 'ก ล ถ่าย ป่อ หม่า อะ เหม่ ถ่าย เหน่ แด่', mm: 'ကုလားထိုင်ပေါ်မှာ အမေ ထိုင်နေတယ်။' },
+  { cat: 'location_act', th: 'คุณพ่อนอนอยู่บนบ้าน', pron: 'เอ่ง ป่อ หม่า อะ เผ่ เอ๊ก เหน่ แด่', mm: 'အိမ်ပေါ်မှာ အဖေ အိပ်နေတယ်။' },
+  { cat: 'location_act', th: 'ข้างนอกฝนตกอยู่', pron: 'อะ ปยิ่น หม่า โม ยว่า เหน่ แด่', mm: 'အပြင်မှာ မိုးရွာနေတယ်။' },
+  { cat: 'location_act', th: 'สุนัข 1 ตัวนอนอยู่ใต้โต๊ะ', pron: 'สะ บแว เอ้า หม่า คเว ตะ ก่อง เอ๊ก เหน่ แด่', mm: 'စားပွဲအောက်မှာ ခွေးတစ်ကောင် အိပ်နေတယ်။' },
+  { cat: 'location_act', th: 'มีเสื้อผ้าหลายตัวในตู้', pron: 'บี่ โหร่ แท หม่า เอ้ง จี่ เดว่ ชิ แด่', mm: 'ဗီရိုထဲမှာ အင်္ကျီတွေ ရှိတယ်။' },
+  { cat: 'location_act', th: 'คุณพ่อนั่งอยู่ด้านข้างของดิฉัน', pron: 'จะ ม่ะ แย่ะ เบ หม่า อะ เผ่ ถ่าย เหน่ แด่', mm: 'ကျွန်မရဲ့ဘေးမှာ အဖေ ထိုင်နေတယ်။' },
+  { cat: 'location_act', th: 'มีบันไดอยู่ด้านขวาของห้องน้ำ', pron: 'เอ่ง ต่า แย่ะ งย่า แบ๊ะ หม่า เหล่ กา ชิ แด่', mm: 'အိမ်သာရဲ့ညာဘက်မှာ လှေကား ရှိတယ်။' },
+  { cat: 'location_act', th: 'คุณแม่อ่านหนังสืออยู่ด้านหน้าของทีวี', pron: 'ตี่ หวี่ แย่ะ อะ เฉ่ะ หม่า อะ เหม่ ส่า โอ๊ก พัด เหน่ แด่', mm: 'တီဗီရဲ့အရှေ့မှာ အမေ စာအုပ်ဖတ်နေတယ်။' },
+  { cat: 'location_act', th: 'ด้านหลังของบ้านมีรถ 1 คัน', pron: 'เอ่ง แย่ะ อะ เน่า หม่า กา ตะ ซี ชิ แด่', mm: 'အိမ်ရဲ့အနောက်မှာ ကားတစ်စီး ရှိတယ်။' },
+
+  // 10. การสื่อสาร & ติดตามงาน (8)
+  { cat: 'work_talk', th: 'โทรหา Mr.เอ หรือยัง', pron: 'Mr.เอ สี่ โก่ โฟง แซด ปี บี่ ลา', mm: 'Mr.A ဆီကို ဖုန်းဆက်ပြီးပြီလား။' },
+  { cat: 'work_talk', th: 'ตอนนี้จะไปโทร', pron: 'อะ คุ แซด หมะ โล่ะ / แซด เต๊าะ แหม่ / แซด ไล่ก์ แหม่', mm: 'အခု ဆက်မလို့ / ဆက်တော့မယ် / ဆက်လိုက်မယ်' },
+  { cat: 'work_talk', th: 'หาใคร / ส่งให้ใคร (ใช้กับโทรหา, ส่งอีเมล, ส่งของ)', pron: 'ใคร (กรรม) สี่ โก่', mm: '...ဆီကို', note: 'ใช้เมื่อโทรหาใคร ส่งอีเมลให้ใคร หรือส่งสิ่งของให้ใคร' },
+  { cat: 'work_talk', th: 'ทำงานเสร็จหรือยัง', pron: 'อะ โลก ปี บี่ ลา / อะ โลก โลก ปี บี่ ลา', mm: 'အလုပ်ပြီးပြီလား / အလုပ်လုပ်ပြီးပြီလား' },
+  { cat: 'work_talk', th: 'ทำเสร็จแล้ว', pron: 'ปี บี่ / โลก ปี บี่', mm: 'ပြီးပြီ / လုပ်ပြီးပြီ' },
+  { cat: 'work_talk', th: 'ใกล้จะเสร็จแล้ว', pron: 'ปี เต๊าะ แหม่', mm: 'ပြီးတော့မယ်' },
+  { cat: 'work_talk', th: 'ยังทำไม่เสร็จทั้งหมด แต่ใกล้จะเสร็จแล้ว', pron: 'อะ โก่ง โลง โลก หมะ ปี เต บู ด่า เบ่ แม่ะ ปี เต๊าะ แหม่', mm: 'အကုန်လုံး လုပ်မပြီးသေးဘူး ဒါပေမဲ့ ပြီးတော့မယ်' },
+  { cat: 'work_talk', th: 'ทั้งหมด (คน / สิ่งของ)', pron: 'อา โลง (คน) / อะ โก่ง โลง (สิ่งของ)', mm: 'အားလုံး / အကုန်လုံး' },
+
+  // 11. เวลา & เมื่อไหร่ (บทที่ 7) (8)
+  { cat: 'time', th: 'เมื่อไหร่ (ในอนาคต)', pron: 'แบ่ เด๊าะ แล', mm: 'ဘယ်တော့လဲ။', note: 'ใช้ถามถึงเหตุการณ์ที่จะเกิดขึ้นในอนาคต' },
+  { cat: 'time', th: 'เมื่อไหร่ (ในอดีต)', pron: 'แบ่ ดง ก๊ะ แล', mm: 'ဘယ်တုန်းကလဲ။', note: 'ใช้ถามถึงเหตุการณ์ที่ผ่านไปแล้วในอดีต' },
+  { cat: 'time', th: 'ประมาณ ...(เวลา)...', pron: '... เล่าก์', mm: '...လောက်' },
+  { cat: 'time', th: 'ภายใน ...(เวลา)...', pron: '... อะ ตวิน', mm: '...အတွင်း' },
+  { cat: 'time', th: 'ของจะมาถึงภายในสัปดาห์นี้', pron: 'ดี่ ตะ ปั๊ด (ดี่ อะ ปั๊ด) อะ ตวิน ปยิ๊ด ซี (เดว่) เหย้า แหม่', mm: 'ဒီတစ်ပတ်အတွင်း ပစ္စည်း(တွေ) ရောက်မယ်' },
+  { cat: 'time', th: '1 วัน', pron: 'ตะ แย่ะ', mm: 'တစ်ရက်' },
+  { cat: 'time', th: '2 วัน', pron: 'หนะ แย่ะ', mm: 'နှစ်ရက်' },
+  { cat: 'time', th: 'ประมาณ 2-3 วัน', pron: 'หนะ แย่ะ โตง แย่ะ เล่าก์', mm: 'နှစ်ရက် သုံးရက်လောက်' }
+];
+
+let gameMode = 'mm2th';
+let soundOn = true;
+let audioCtx = null;
+let currentCatId = 'all';
+let quizList = [];
+let wrongList = [];
+let idx = 0;
+let score = 0;
+let streak = 0;
+let answered = false;
+let vocabFilterCat = 'all';
+
+function playTone(ok) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (ok) {
+      osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    } else {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(175, audioCtx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.10, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    }
+  } catch (e) {}
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('btn-sound').textContent = soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function setMode(m) {
+  gameMode = m;
+  document.getElementById('mode-mm2th').classList.toggle('active', m === 'mm2th');
+  document.getElementById('mode-th2mm').classList.toggle('active', m === 'th2mm');
+}
+
+function showScreen(id) {
+  ['screen-home', 'screen-quiz', 'screen-result', 'screen-vocab'].forEach(s => {
+    document.getElementById(s).classList.toggle('hidden', s !== id);
+  });
+  window.scrollTo(0, 0);
+}
+
+function goHome() {
+  showScreen('screen-home');
+}
+
+function renderCategories() {
+  document.getElementById('header-sub').textContent = `คัดครบ ${VOCAB.length} คำและประโยคใช้จริง พร้อมคำอ่านไทยและอักษรพม่า`;
+  document.getElementById('btn-open-vocab').textContent = `📖 เปิดคลังคำศัพท์ทั้งหมด (${VOCAB.length} คำ) ไว้อ่านทบทวน`;
+  const el = document.getElementById('cat-list');
+  let html = `
+    <button class="cat-btn all-btn" onclick="startQuiz('all')">
+      <div>
+        <div class="cat-name">⚡ รวมทุกหมวด (สุ่มท้าประลอง 20 ข้อ)</div>
+        <div class="cat-sub">สุ่มคำศัพท์และประโยคจากทั้ง ${CATEGORIES.length} หมวด</div>
+      </div>
+      <span class="badge">20 ข้อ</span>
+    </button>
+  `;
+  CATEGORIES.forEach(c => {
+    const count = VOCAB.filter(v => v.cat === c.id).length;
+    html += `
+      <button class="cat-btn" onclick="startQuiz('${c.id}')">
+        <div>
+          <div class="cat-name">${c.name}</div>
+          <div class="cat-sub">${c.desc}</div>
+        </div>
+        <span class="badge">${count} ข้อ</span>
+      </button>
+    `;
+  });
+  el.innerHTML = html;
+}
+
+function startQuiz(catId, customList) {
+  currentCatId = catId;
+  if (customList) {
+    quizList = shuffle(customList);
+  } else if (catId === 'all') {
+    quizList = shuffle(VOCAB).slice(0, 20);
+  } else {
+    quizList = shuffle(VOCAB.filter(v => v.cat === catId));
+  }
+  wrongList = [];
+  idx = 0;
+  score = 0;
+  streak = 0;
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function replayCurrent() {
+  startQuiz(currentCatId);
+}
+
+function retryWrong() {
+  if (!wrongList.length) return;
+  startQuiz(currentCatId, wrongList);
+}
+
+function getCatName(catId) {
+  const c = CATEGORIES.find(x => x.id === catId);
+  return c ? c.name : '';
+}
+
+function renderQuestion() {
+  answered = false;
+  const item = quizList[idx];
+  const total = quizList.length;
+  document.getElementById('q-counter').textContent = `ข้อ ${idx + 1} / ${total}`;
+  document.getElementById('q-score').textContent = `คะแนน: ${score}`;
+  document.getElementById('q-streak').textContent = `🔥 ${streak}`;
+  document.getElementById('progress-fill').style.width = `${(idx / total) * 100}%`;
+  document.getElementById('q-cat').textContent = getCatName(item.cat);
+
+  if (gameMode === 'mm2th') {
+    document.getElementById('q-main').textContent = item.pron;
+    document.getElementById('q-mm').textContent = item.mm;
+    document.getElementById('q-hint').textContent = 'เลือกความหมายภาษาไทยที่ถูกต้อง';
+  } else {
+    document.getElementById('q-main').textContent = item.th;
+    document.getElementById('q-mm').textContent = '';
+    document.getElementById('q-hint').textContent = 'เลือกคำพูดภาษาพม่าที่ถูกต้อง';
+  }
+
+  // Build 4 choices (prefer same category first so distractors make sense)
+  const sameCat = VOCAB.filter(v => v.cat === item.cat && v.th !== item.th);
+  const otherCat = VOCAB.filter(v => v.cat !== item.cat && v.th !== item.th);
+  const distractors = shuffle(sameCat).slice(0, 3);
+  while (distractors.length < 3) {
+    const extra = shuffle(otherCat).find(x => !distractors.includes(x));
+    if (!extra) break;
+    distractors.push(extra);
+  }
+  const options = shuffle([item, ...distractors]);
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    if (gameMode === 'mm2th') {
+      btn.textContent = opt.th;
+    } else {
+      btn.innerHTML = `<span>${opt.pron}</span><span class="c-mm">${opt.mm}</span>`;
+    }
+    btn.dataset.correct = opt === item ? '1' : '0';
+    btn.onclick = () => selectAnswer(btn, opt === item, item);
+    choicesEl.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.innerHTML = '';
+  document.getElementById('btn-next').classList.add('hidden');
+}
+
+function selectAnswer(btn, isCorrect, item) {
+  if (answered) return;
+  answered = true;
+  const allBtns = document.querySelectorAll('.choice-btn');
+  allBtns.forEach(b => {
+    b.disabled = true;
+    if (b.dataset.correct === '1') {
+      b.classList.add('correct');
+    }
+  });
+
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    score++;
+    streak++;
+    playTone(true);
+    fb.className = 'feedback ok';
+    fb.innerHTML = `✅ <b>ถูกต้อง!</b> ${item.th} = <b>${item.pron}</b> (${item.mm})${item.note ? '<br>💡 ' + item.note : ''}`;
+  } else {
+    streak = 0;
+    btn.classList.add('wrong');
+    wrongList.push(item);
+    playTone(false);
+    fb.className = 'feedback no';
+    fb.innerHTML = `❌ <b>ยังไม่ถูกครับ</b><br>เฉลย: <b>${item.th}</b> = <b>${item.pron}</b> (${item.mm})${item.note ? '<br>💡 ' + item.note : ''}`;
+  }
+
+  document.getElementById('q-score').textContent = `คะแนน: ${score}`;
+  document.getElementById('q-streak').textContent = `🔥 ${streak}`;
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.textContent = idx + 1 < quizList.length ? 'ข้อถัดไป ➔' : 'ดูสรุปคะแนน 🏆';
+  nextBtn.classList.remove('hidden');
+}
+
+function nextQuestion() {
+  idx++;
+  if (idx < quizList.length) {
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  const total = quizList.length;
+  const pct = Math.round((score / total) * 100);
+  document.getElementById('res-score').textContent = `${score} / ${total}`;
+  let emoji = '🏆', title = 'สุดยอดมากครับ!';
+  if (pct < 50) { emoji = '💪'; title = 'สู้ๆ นะครับ ลองทบทวนอีกครั้ง!'; }
+  else if (pct < 80) { emoji = '👏'; title = 'เก่งมากครับ! ใกล้เต็มแล้ว'; }
+  document.getElementById('res-emoji').textContent = emoji;
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-sub').textContent = `ทำได้ ${pct}% (ตอบผิด ${wrongList.length} ข้อ)`;
+
+  const retryBtn = document.getElementById('btn-retry-wrong');
+  if (wrongList.length > 0) {
+    retryBtn.textContent = `🔁 ฝึกซ้ำเฉพาะข้อที่ตอบผิด (${wrongList.length} ข้อ)`;
+    retryBtn.classList.remove('hidden');
+  } else {
+    retryBtn.classList.add('hidden');
+  }
+  showScreen('screen-result');
+}
+
+function openVocab() {
+  showScreen('screen-vocab');
+  renderVocabFilter();
+  renderVocab();
+}
+
+function renderVocabFilter() {
+  const el = document.getElementById('vocab-filter');
+  let html = `<button class="chip ${vocabFilterCat === 'all' ? 'active' : ''}" onclick="setVocabCat('all')">ทั้งหมด (${VOCAB.length})</button>`;
+  CATEGORIES.forEach(c => {
+    html += `<button class="chip ${vocabFilterCat === c.id ? 'active' : ''}" onclick="setVocabCat('${c.id}')">${c.name}</button>`;
+  });
+  el.innerHTML = html;
+}
+
+function setVocabCat(c) {
+  vocabFilterCat = c;
+  renderVocabFilter();
+  renderVocab();
+}
+
+function renderVocab() {
+  const q = (document.getElementById('vocab-search').value || '').trim().toLowerCase();
+  const list = VOCAB.filter(v => {
+    if (vocabFilterCat !== 'all' && v.cat !== vocabFilterCat) return false;
+    if (!q) return true;
+    return v.th.toLowerCase().includes(q) || v.pron.toLowerCase().includes(q) || v.mm.includes(q);
+  });
+  document.getElementById('vocab-count').textContent = `แสดง ${list.length} คำ`;
+  document.getElementById('vocab-list').innerHTML = list.map(v => `
+    <div class="vocab-item">
+      <div class="vocab-th">${v.th}</div>
+      <div class="vocab-pron">${v.pron}</div>
+      <div class="vocab-mm">${v.mm}${v.note ? ' · ' + v.note : ''}</div>
+    </div>
+  `).join('');
+}
+
+renderCategories();
+</script>
+</body>
+</html>
