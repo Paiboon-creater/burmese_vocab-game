@@ -33,19 +33,19 @@
   .wrap { max-width: 640px; margin: 0 auto; }
   .header {
     text-align: center;
-    padding: 14px 16px;
+    padding: 10px 14px;
     background: linear-gradient(135deg, rgba(245,158,11,0.18), rgba(20,184,166,0.15));
     border: 1px solid rgba(245,158,11,0.35);
-    border-radius: 18px;
-    margin-bottom: 14px;
+    border-radius: 16px;
+    margin-bottom: 10px;
   }
   .header h1 {
-    margin: 0 0 4px;
-    font-size: 1.45rem;
+    margin: 0 0 2px;
+    font-size: 1.32rem;
     font-weight: 800;
     color: var(--gold-light);
   }
-  .header p { margin: 0; font-size: 0.9rem; color: #cbd5e1; }
+  .header p { margin: 0; font-size: 0.84rem; color: #cbd5e1; }
   .topbar {
     display: flex;
     justify-content: space-between;
@@ -170,65 +170,65 @@
   }
   .q-box {
     text-align: center;
-    padding: 20px 14px;
+    padding: 14px 12px;
     background: linear-gradient(180deg, #0f172a, #172033);
     border: 1px solid rgba(56,189,248,0.25);
-    border-radius: 16px;
-    margin-bottom: 14px;
+    border-radius: 15px;
+    margin-bottom: 10px;
   }
   .q-cat {
     display: inline-block;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--blue);
     background: rgba(56,189,248,0.12);
-    padding: 3px 10px;
+    padding: 2px 10px;
     border-radius: 999px;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
   .q-main {
-    font-size: 1.45rem;
+    font-size: 1.35rem;
     font-weight: 700;
-    line-height: 1.55;
+    line-height: 1.45;
     color: #ffffff;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .q-mm {
     font-family: 'Noto Sans Myanmar', sans-serif;
-    font-size: 1.45rem;
+    font-size: 1.35rem;
     font-weight: 600;
     color: var(--gold-light);
-    line-height: 1.65;
+    line-height: 1.55;
   }
   .q-hint {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     color: var(--muted);
-    margin-top: 8px;
+    margin-top: 4px;
   }
-  .choices { display: grid; gap: 10px; }
+  .choices { display: grid; gap: 8px; }
   .choice-btn {
     width: 100%;
     text-align: left;
-    padding: 13px 14px;
-    border-radius: 14px;
+    padding: 10px 13px;
+    border-radius: 13px;
     border: 2px solid var(--border);
     background: var(--card2);
     color: var(--text);
     font-family: inherit;
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     font-weight: 600;
     cursor: pointer;
     transition: 0.12s;
-    line-height: 1.55;
+    line-height: 1.42;
   }
   .choice-btn:active:not(:disabled) { transform: scale(0.985); }
   .choice-btn .c-mm {
     display: block;
     font-family: 'Noto Sans Myanmar', sans-serif;
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     color: #e2e8f0;
     font-weight: 600;
-    line-height: 1.6;
-    margin-top: 4px;
+    line-height: 1.5;
+    margin-top: 2px;
   }
   .choice-btn.correct {
     border-color: var(--green);
@@ -684,6 +684,99 @@
     background: rgba(20,184,166,0.18);
     color: #5eead4;
   }
+  /* Center Popup Answer Overlay (Zero-Scroll + Cute Mascot + Big Checkmark) */
+  .answer-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 8200;
+    background: rgba(2, 6, 23, 0.76);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .answer-modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    border-radius: 24px;
+    padding: 20px 18px 18px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    animation: modalPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .answer-modal.is-ok {
+    border: 2.5px solid #22c55e;
+    box-shadow: 0 0 40px rgba(34, 197, 94, 0.35), 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .answer-modal.is-no {
+    border: 2.5px solid #ef4444;
+    box-shadow: 0 0 36px rgba(239, 68, 68, 0.30), 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .ans-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 8px;
+  }
+  .big-badge {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    animation: badgeBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .big-badge.ok {
+    background: radial-gradient(circle at 30% 30%, #4ade80, #16a34a);
+    box-shadow: 0 0 28px rgba(34, 197, 94, 0.75);
+  }
+  .big-badge.no {
+    background: radial-gradient(circle at 30% 30%, #fb7185, #dc2626);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.65);
+  }
+  .mascot-wrap {
+    width: 102px;
+    height: 102px;
+    flex-shrink: 0;
+    animation: mascotWiggle 0.9s ease-in-out infinite alternate;
+  }
+  .ans-modal-title {
+    font-size: 1.45rem;
+    font-weight: 800;
+    margin: 2px 0 10px;
+  }
+  .ans-modal-title.ok { color: #4ade80; text-shadow: 0 0 14px rgba(74, 222, 128, 0.4); }
+  .ans-modal-title.no { color: #fca5a5; }
+  .ans-detail-card {
+    text-align: left;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 1rem;
+    line-height: 1.55;
+    margin-bottom: 12px;
+  }
+  @keyframes modalPop {
+    0% { opacity: 0; transform: scale(0.72) translateY(18px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes badgeBounce {
+    0% { transform: scale(0.3) rotate(-18deg); }
+    70% { transform: scale(1.14) rotate(4deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  @keyframes mascotWiggle {
+    from { transform: translateY(0) rotate(-3deg); }
+    to { transform: translateY(-6px) rotate(3deg); }
+  }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -750,8 +843,19 @@
       </div>
 
       <div class="choices" id="choices"></div>
-      <div class="feedback" id="feedback"></div>
-      <button class="btn-primary hidden" id="btn-next" onclick="nextQuestion()">ข้อถัดไป ➔</button>
+    </div>
+  </div>
+
+  <!-- CENTER ANSWER POPUP MODAL (NO SCROLL NEEDED!) -->
+  <div id="answer-overlay" class="answer-overlay hidden">
+    <div id="answer-modal" class="answer-modal">
+      <div class="ans-hero">
+        <div id="ans-mascot" class="mascot-wrap"></div>
+        <div id="ans-big-badge" class="big-badge ok"></div>
+      </div>
+      <div id="ans-modal-title" class="ans-modal-title ok">ถูกต้อง! เก่งมากครับ!</div>
+      <div id="ans-detail-card" class="ans-detail-card"></div>
+      <button class="btn-primary" id="btn-next" style="margin-top:0;font-size:1.1rem;padding:14px;" onclick="nextQuestion()">ข้อถัดไป ➔</button>
     </div>
   </div>
 
@@ -1243,6 +1347,8 @@ function showScreen(id) {
   if (id !== 'screen-result' && id !== 'screen-quiz') {
     stopFireworks();
   }
+  const ansOverlay = document.getElementById('answer-overlay');
+  if (ansOverlay) ansOverlay.classList.add('hidden');
   ['screen-home', 'screen-quiz', 'screen-result', 'screen-vocab', 'screen-fb'].forEach(s => {
     document.getElementById(s).classList.toggle('hidden', s !== id);
   });
@@ -1444,11 +1550,72 @@ function renderQuestion() {
     choicesEl.appendChild(btn);
   });
 
-  const fb = document.getElementById('feedback');
-  fb.className = 'feedback';
-  fb.innerHTML = '';
-  document.getElementById('btn-next').classList.add('hidden');
+  const ansOverlay = document.getElementById('answer-overlay');
+  if (ansOverlay) ansOverlay.classList.add('hidden');
 }
+
+const MASCOT_HAPPY_SVG = `
+<svg viewBox="0 0 120 120" width="102" height="102" xmlns="http://www.w3.org/2000/svg">
+  <!-- Sparkles -->
+  <path d="M18 22 L21 14 L24 22 L32 25 L24 28 L21 36 L18 28 L10 25 Z" fill="#fde047"/>
+  <path d="M98 18 L100 12 L102 18 L108 20 L102 22 L100 28 L98 22 L92 20 Z" fill="#4ade80"/>
+  <!-- Ears -->
+  <ellipse cx="26" cy="58" rx="18" ry="23" fill="#60a5fa" stroke="#1e3a8a" stroke-width="3"/>
+  <ellipse cx="27" cy="60" rx="11" ry="15" fill="#fbcfe8"/>
+  <ellipse cx="94" cy="58" rx="18" ry="23" fill="#60a5fa" stroke="#1e3a8a" stroke-width="3"/>
+  <ellipse cx="93" cy="60" rx="11" ry="15" fill="#fbcfe8"/>
+  <!-- Body -->
+  <ellipse cx="60" cy="96" rx="28" ry="18" fill="#93c5fd" stroke="#1e3a8a" stroke-width="3"/>
+  <!-- Head -->
+  <circle cx="60" cy="58" r="32" fill="#93c5fd" stroke="#1e3a8a" stroke-width="3"/>
+  <!-- Cute Crown / Star Hat -->
+  <path d="M44 30 L50 18 L60 26 L70 18 L76 30 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Happy Eyes (^ ^) -->
+  <path d="M42 53 Q48 45 54 53" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M66 53 Q72 45 78 53" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Rosy Cheeks -->
+  <ellipse cx="38" cy="64" rx="6.5" ry="4" fill="#fb7185" opacity="0.7"/>
+  <ellipse cx="82" cy="64" rx="6.5" ry="4" fill="#fb7185" opacity="0.7"/>
+  <!-- Raised Happy Trunk -->
+  <path d="M55 66 Q58 84 74 82 Q88 80 86 64 Q85 57 79 60 Q79 71 71 72 Q65 72 64 64" fill="#93c5fd" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Happy Smile -->
+  <path d="M47 73 Q54 81 62 75" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+</svg>`;
+
+const MASCOT_TRY_SVG = `
+<svg viewBox="0 0 120 120" width="102" height="102" xmlns="http://www.w3.org/2000/svg">
+  <!-- Sweat drop -->
+  <path d="M96 22 Q103 33 96 38 Q89 33 96 22 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+  <!-- Ears -->
+  <ellipse cx="26" cy="60" rx="18" ry="22" fill="#60a5fa" stroke="#1e3a8a" stroke-width="3"/>
+  <ellipse cx="27" cy="62" rx="11" ry="14" fill="#fbcfe8"/>
+  <ellipse cx="94" cy="60" rx="18" ry="22" fill="#60a5fa" stroke="#1e3a8a" stroke-width="3"/>
+  <ellipse cx="93" cy="62" rx="11" ry="14" fill="#fbcfe8"/>
+  <!-- Body -->
+  <ellipse cx="60" cy="96" rx="28" ry="18" fill="#93c5fd" stroke="#1e3a8a" stroke-width="3"/>
+  <!-- Head -->
+  <circle cx="60" cy="58" r="32" fill="#93c5fd" stroke="#1e3a8a" stroke-width="3"/>
+  <!-- Cute Round Eyes -->
+  <circle cx="48" cy="53" r="5" fill="#0f172a"/>
+  <circle cx="46.5" cy="51.5" r="1.8" fill="#ffffff"/>
+  <circle cx="72" cy="53" r="5" fill="#0f172a"/>
+  <circle cx="70.5" cy="51.5" r="1.8" fill="#ffffff"/>
+  <!-- Rosy Cheeks -->
+  <ellipse cx="38" cy="65" rx="6" ry="3.5" fill="#fb7185" opacity="0.55"/>
+  <ellipse cx="82" cy="65" rx="6" ry="3.5" fill="#fb7185" opacity="0.55"/>
+  <!-- Cute Downward Trunk -->
+  <path d="M55 66 Q56 86 67 86 Q74 86 73 79 Q66 80 65 66" fill="#93c5fd" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+
+const BIG_CHECK_SVG = `
+<svg viewBox="0 0 64 64" width="54" height="54" xmlns="http://www.w3.org/2000/svg">
+  <path d="M14 33 L27 46 L51 19" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+
+const BIG_CROSS_SVG = `
+<svg viewBox="0 0 64 64" width="48" height="48" xmlns="http://www.w3.org/2000/svg">
+  <path d="M18 18 L46 46 M46 18 L18 46" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>`;
 
 function selectAnswer(btn, isCorrect, item) {
   if (answered) return;
@@ -1466,13 +1633,23 @@ function selectAnswer(btn, isCorrect, item) {
     : '';
   const thMmLine = item.thMm ? `<span class="fb-th-mm">คำอ่านไทย (พม่า): ${item.thMm}</span>` : '';
 
-  const fb = document.getElementById('feedback');
+  const overlay = document.getElementById('answer-overlay');
+  const modal = document.getElementById('answer-modal');
+  const mascotEl = document.getElementById('ans-mascot');
+  const badgeEl = document.getElementById('ans-big-badge');
+  const titleEl = document.getElementById('ans-modal-title');
+  const detailEl = document.getElementById('ans-detail-card');
+
   if (isCorrect) {
     score++;
     streak++;
     playTone(true);
-    fb.className = 'feedback ok';
-    fb.innerHTML = `✅ <b>ถูกต้อง!</b> ${item.th} = <b>${item.pron}</b> <span class="fb-mm">(${item.mm})</span>${thMmLine}${item.note ? '<br>💡 ' + item.note : ''}${ansHtml}`;
+    modal.className = 'answer-modal is-ok';
+    mascotEl.innerHTML = MASCOT_HAPPY_SVG;
+    badgeEl.className = 'big-badge ok';
+    badgeEl.innerHTML = BIG_CHECK_SVG;
+    titleEl.className = 'ans-modal-title ok';
+    titleEl.textContent = streak >= 3 ? `ถูกต้อง! ต่อเนื่อง ${streak} ข้อติด! 🔥` : 'ถูกต้อง! เก่งมากครับ!';
     if (singleQuestionMode) {
       launchFireworks(2600, 5);
     }
@@ -1481,9 +1658,22 @@ function selectAnswer(btn, isCorrect, item) {
     btn.classList.add('wrong');
     wrongList.push(item);
     playTone(false);
-    fb.className = 'feedback no';
-    fb.innerHTML = `❌ <b>ยังไม่ถูกครับ</b><br>เฉลย: <b>${item.th}</b> = <b>${item.pron}</b> <span class="fb-mm">(${item.mm})</span>${thMmLine}${item.note ? '<br>💡 ' + item.note : ''}${ansHtml}`;
+    modal.className = 'answer-modal is-no';
+    mascotEl.innerHTML = MASCOT_TRY_SVG;
+    badgeEl.className = 'big-badge no';
+    badgeEl.innerHTML = BIG_CROSS_SVG;
+    titleEl.className = 'ans-modal-title no';
+    titleEl.textContent = 'ยังไม่ถูกครับ — จำเฉลยไว้เลย!';
   }
+
+  detailEl.innerHTML = `
+    <div style="font-weight:800;font-size:1.05rem;color:#fff;">🇹🇭 ${item.th}</div>
+    ${thMmLine}
+    <div style="margin-top:6px;color:var(--gold-light);font-weight:800;font-size:1.05rem;">🇲🇲 ${item.pron}</div>
+    <div class="fb-mm" style="color:#e2e8f0;margin-top:2px;">${item.mm}</div>
+    ${item.note ? '<div style="margin-top:6px;color:#93c5fd;font-size:0.9rem;">💡 ' + item.note + '</div>' : ''}
+    ${ansHtml}
+  `;
 
   document.getElementById('q-score').textContent = `คะแนน: ${score}`;
   document.getElementById('q-streak').textContent = `🔥 ${streak}`;
@@ -1493,10 +1683,11 @@ function selectAnswer(btn, isCorrect, item) {
   } else {
     nextBtn.textContent = idx + 1 < quizList.length ? 'ข้อถัดไป ➔' : 'ดูสรุปคะแนน 🏆';
   }
-  nextBtn.classList.remove('hidden');
+  overlay.classList.remove('hidden');
 }
 
 function nextQuestion() {
+  document.getElementById('answer-overlay').classList.add('hidden');
   if (singleQuestionMode) {
     renderQuestion();
     return;
@@ -1508,6 +1699,14 @@ function nextQuestion() {
     showResult();
   }
 }
+
+document.addEventListener('keydown', (e) => {
+  const overlay = document.getElementById('answer-overlay');
+  if (overlay && !overlay.classList.contains('hidden') && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    nextQuestion();
+  }
+});
 
 function showResult() {
   const total = quizList.length;
