@@ -517,6 +517,93 @@
     cursor: pointer;
   }
   .fb-act-post:active, .fb-act-link:active, .fb-act-ans:active, .fb-act-play:active { transform: scale(0.98); }
+  .fb-act-img {
+    grid-column: 1 / -1;
+    padding: 12px 10px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(236,72,153,0.32);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  }
+  .fb-act-img:active { transform: scale(0.98); }
+  .img-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(2,6,23,0.88);
+    backdrop-filter: blur(6px);
+    z-index: 9000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 14px 10px 30px;
+  }
+  .img-modal-box {
+    width: 100%;
+    max-width: 520px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .img-modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .img-modal-title { font-weight: 800; font-size: 1rem; color: var(--gold-light); }
+  .img-theme-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .theme-pill {
+    flex: 0 0 auto;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: var(--card2);
+    color: #f8fafc;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .theme-pill.active { border-color: var(--gold-light); background: rgba(245,158,11,0.22); }
+  .img-canvas-wrap {
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: #0f172a;
+    margin-bottom: 10px;
+  }
+  .img-canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .img-caption-box {
+    background: #0f172a;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    margin-bottom: 10px;
+  }
   .toast {
     position: fixed;
     left: 50%;
@@ -656,6 +743,33 @@
       <div class="vocab-filter" id="fb-filter"></div>
       <div id="fb-list"></div>
       <button class="btn-teal hidden" id="btn-fb-more" onclick="loadMoreFb()">⬇️ แสดงเพิ่มอีก 25 ข้อ</button>
+    </div>
+  </div>
+  <!-- IMAGE PREVIEW MODAL -->
+  <div id="img-modal" class="img-modal hidden" onclick="if(event.target===this) closeImgModal()">
+    <div class="img-modal-box">
+      <div class="img-modal-head">
+        <span class="img-modal-title" id="img-modal-title">🖼️ พรีวิวภาพโพสต์ข้อ #1</span>
+        <button class="btn-sm" onclick="closeImgModal()">✕ ปิด</button>
+      </div>
+      <div class="img-theme-row" id="img-theme-row">
+        <button class="theme-pill active" data-theme="sunset" onclick="setImgTheme('sunset')">🌅 ม่วง-ทอง</button>
+        <button class="theme-pill" data-theme="ocean" onclick="setImgTheme('ocean')">🌊 ฟ้า-มิ้นท์</button>
+        <button class="theme-pill" data-theme="coral" onclick="setImgTheme('coral')">🌸 ชมพู-ส้ม</button>
+        <button class="theme-pill" data-theme="night" onclick="setImgTheme('night')">🌙 ดำ-ทอง</button>
+        <button class="theme-pill" onclick="rerollModalChoices()">🎲 สุ่มตัวเลือก</button>
+      </div>
+      <div class="img-canvas-wrap">
+        <canvas id="poster-canvas" width="1080" height="1350"></canvas>
+      </div>
+      <div class="fb-section-label" style="margin-top:2px;">📝 แคปชั่นสั้นคู่ภาพ (กระทัดรัด ไม่โดนตัด "ดูเพิ่มเติม")</div>
+      <div class="img-caption-box" id="img-caption-preview"></div>
+      <div class="fb-actions">
+        <button class="fb-act-img" onclick="downloadPosterImg()">⬇️ บันทึกรูปลงเครื่อง (PNG ชัดเต็มจอ)</button>
+        <button class="fb-act-post" onclick="copyPosterImg()">🖼️ ก๊อปภาพ (วางลงเฟสได้เลย)</button>
+        <button class="fb-act-ans" onclick="copyShortCaption()">📝 ก๊อปแคปชั่นสั้น</button>
+        <button class="fb-act-link" style="grid-column: auto;" onclick="copyFbCommentLink(modalImgId)">🔗 ก๊อปคอมเมนต์ลิงค์</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1632,9 +1746,12 @@ function renderFbList() {
           <button class="fb-mini-btn" onclick="rerollFbCard(${id})">🎲 สุ่มตัวเลือก</button>
         </div>
         <div class="fb-section-label">📝 ส่วนที่ 1: คำถาม (วางในโพสต์ — ไม่มีลิงค์)</div>
+        <div class="fb-actions" style="margin-bottom:8px;">
+          <button class="fb-act-img" onclick="openImgModal(${id})">🖼️ พรีวิวภาพสวยๆ ตัวใหญ่ (เซฟรูปลงเฟสในภาพเดียว)</button>
+        </div>
         <div class="fb-preview">${preview}</div>
         <div class="fb-actions" style="margin-bottom:4px;">
-          <button class="fb-act-post" onclick="copyFbPost(${id})">📋 ก๊อปคำถาม (วางโพสต์)</button>
+          <button class="fb-act-post" onclick="copyFbPost(${id})">📋 ก๊อปคำถามแบบข้อความ (วางโพสต์)</button>
         </div>
 
         <div class="fb-section-label comment-lbl">💬 ส่วนที่ 2: ลิงค์ตรวจคำตอบ (วางในคอมเมนต์ — เปิดเจอข้อนี้ข้อเดียว)</div>
@@ -1710,6 +1827,432 @@ function checkUrlParams() {
     if (!m) setMode('th2mm');
     startSingleQuestion(qNum, true);
   }
+}
+
+// ===== HD QUIZ IMAGE GENERATOR (1080x1350) =====
+let modalImgId = null;
+let currentImgTheme = 'sunset';
+
+const IMG_THEMES = {
+  sunset: {
+    bg: ['#4c1d95', '#9d174d', '#1e1b4b'],
+    glow1: 'rgba(251,191,36,0.28)',
+    glow2: 'rgba(236,72,153,0.28)',
+    pillBg: 'rgba(255,255,255,0.16)',
+    pillText: '#fef08a',
+    numBg: '#fbbf24',
+    numText: '#1e1b4b',
+    catBg: '#ede9fe',
+    catText: '#5b21b6',
+    qSub: '#2563eb',
+    choiceSub: '#4338ca',
+    footerBg: '#fbbf24',
+    footerText: '#0f172a'
+  },
+  ocean: {
+    bg: ['#0369a1', '#0f766e', '#0f172a'],
+    glow1: 'rgba(56,189,248,0.32)',
+    glow2: 'rgba(45,212,191,0.26)',
+    pillBg: 'rgba(255,255,255,0.16)',
+    pillText: '#a5f3fc',
+    numBg: '#38bdf8',
+    numText: '#082f49',
+    catBg: '#e0f2fe',
+    catText: '#0369a1',
+    qSub: '#0f766e',
+    choiceSub: '#0369a1',
+    footerBg: '#2dd4bf',
+    footerText: '#042f2e'
+  },
+  coral: {
+    bg: ['#ea580c', '#db2777', '#4a044e'],
+    glow1: 'rgba(253,224,71,0.30)',
+    glow2: 'rgba(251,113,133,0.30)',
+    pillBg: 'rgba(255,255,255,0.18)',
+    pillText: '#fef08a',
+    numBg: '#fde047',
+    numText: '#4a044e',
+    catBg: '#fce7f3',
+    catText: '#be185d',
+    qSub: '#c2410c',
+    choiceSub: '#be185d',
+    footerBg: '#fde047',
+    footerText: '#3b0764'
+  },
+  night: {
+    bg: ['#0f172a', '#1e293b', '#020617'],
+    glow1: 'rgba(245,158,11,0.26)',
+    glow2: 'rgba(56,189,248,0.22)',
+    pillBg: 'rgba(245,158,11,0.18)',
+    pillText: '#fcd34d',
+    numBg: '#f59e0b',
+    numText: '#0f172a',
+    catBg: '#fef3c7',
+    catText: '#b45309',
+    qSub: '#0369a1',
+    choiceSub: '#b45309',
+    footerBg: '#f59e0b',
+    footerText: '#0f172a'
+  }
+};
+
+const CHOICE_BADGE_COLORS = ['#ef4444', '#2563eb', '#10b981', '#f59e0b'];
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function splitGraphemes(str) {
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const seg = new Intl.Segmenter('th', { granularity: 'grapheme' });
+    return Array.from(seg.segment(str), s => s.segment);
+  }
+  return Array.from(str);
+}
+
+function wrapLines(ctx, text, maxWidth) {
+  if (!text) return [];
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const word of words) {
+    const test = cur ? cur + ' ' + word : word;
+    if (ctx.measureText(test).width <= maxWidth) {
+      cur = test;
+    } else {
+      if (cur) {
+        lines.push(cur);
+        cur = '';
+      }
+      if (ctx.measureText(word).width <= maxWidth) {
+        cur = word;
+      } else {
+        const chars = splitGraphemes(word);
+        let chunk = '';
+        for (const ch of chars) {
+          if (ctx.measureText(chunk + ch).width <= maxWidth) {
+            chunk += ch;
+          } else {
+            if (chunk) lines.push(chunk);
+            chunk = ch;
+          }
+        }
+        cur = chunk;
+      }
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function fitTextLines(ctx, text, maxWidth, startSize, minSize, maxLines, weight, family) {
+  for (let size = startSize; size >= minSize; size -= 2) {
+    ctx.font = `${weight} ${size}px ${family}`;
+    const lines = wrapLines(ctx, text, maxWidth);
+    if (lines.length <= maxLines) {
+      return { size, lines };
+    }
+  }
+  ctx.font = `${weight} ${minSize}px ${family}`;
+  const lines = wrapLines(ctx, text, maxWidth).slice(0, maxLines);
+  return { size: minSize, lines };
+}
+
+function buildShortCaption(id) {
+  const item = VOCAB[id - 1];
+  const includeTags = document.getElementById('fb-opt-tags')?.checked ?? true;
+  const prompt = fbMode === 'th2mm'
+    ? `🇲🇲 ทายภาษาพม่า ข้อที่ #${id}: "${item.th}" ตอบข้อ 1 / 2 / 3 / 4 ครับ? 👇`
+    : `🇹🇭 ทายความหมายภาษาพม่า ข้อที่ #${id} ตอบข้อ 1 / 2 / 3 / 4 ครับ? 👇`;
+  const lines = [
+    prompt,
+    `🎯 กดลิงค์ตรวจคำตอบในคอมเมนต์แรกได้เลยครับ! ✨`
+  ];
+  if (includeTags) {
+    lines.push(`#เรียนภาษาพม่า #ภาษาพม่าวันละคำ #ทายคำศัพท์พม่า`);
+  }
+  return lines.join('\n');
+}
+
+function drawPoster(id) {
+  const canvas = document.getElementById('poster-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1080, H = 1350;
+  const item = VOCAB[id - 1];
+  const { options } = getFbOptions(id, false);
+  const t = IMG_THEMES[currentImgTheme] || IMG_THEMES.sunset;
+  const TH_FONT = `'Noto Sans Thai', 'Noto Sans Myanmar', sans-serif`;
+  const MM_FONT = `'Noto Sans Myanmar', 'Noto Sans Thai', sans-serif`;
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, t.bg[0]);
+  grad.addColorStop(0.55, t.bg[1]);
+  grad.addColorStop(1, t.bg[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft decorative glows
+  const g1 = ctx.createRadialGradient(160, 140, 20, 160, 140, 420);
+  g1.addColorStop(0, t.glow1);
+  g1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, W, H);
+
+  const g2 = ctx.createRadialGradient(930, 1180, 20, 930, 1180, 460);
+  g2.addColorStop(0, t.glow2);
+  g2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer subtle border frame
+  ctx.save();
+  roundRectPath(ctx, 20, 20, W - 40, H - 40, 36);
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+
+  // Header Pills
+  ctx.save();
+  roundRectPath(ctx, 48, 44, 520, 68, 34);
+  ctx.fillStyle = t.pillBg;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = t.pillText;
+  ctx.font = `800 32px ${TH_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(fbMode === 'th2mm' ? '🇲🇲 ทายภาษาพม่า วันละข้อ! 🇹🇭' : '🇹🇭 ทายความหมายพม่า วันละข้อ! 🇲🇲', 48 + 260, 79);
+
+  roundRectPath(ctx, W - 48 - 250, 44, 250, 68, 34);
+  ctx.fillStyle = t.numBg;
+  ctx.fill();
+  ctx.fillStyle = t.numText;
+  ctx.font = `800 34px ${TH_FONT}`;
+  ctx.fillText(`ข้อที่ #${id}`, W - 48 - 125, 79);
+  ctx.restore();
+
+  // Question Hero Card
+  const qX = 48, qY = 132, qW = W - 96, qH = 296;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.32)';
+  ctx.shadowBlur = 26;
+  ctx.shadowOffsetY = 10;
+  roundRectPath(ctx, qX, qY, qW, qH, 32);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  // Category pill inside hero card
+  const catLabel = getCatName(item.cat);
+  ctx.font = `700 26px ${TH_FONT}`;
+  const catW = Math.min(qW - 80, ctx.measureText(catLabel).width + 52);
+  ctx.save();
+  roundRectPath(ctx, (W - catW) / 2, qY + 20, catW, 46, 23);
+  ctx.fillStyle = t.catBg;
+  ctx.fill();
+  ctx.fillStyle = t.catText;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(catLabel, W / 2, qY + 44);
+  ctx.restore();
+
+  // Question main + sub text (visually equal Thai & Burmese!)
+  const qMainText = fbMode === 'th2mm' ? item.th : item.mm;
+  const qSubText = fbMode === 'th2mm' ? (item.thMm || '') : item.pron;
+  const qMainFont = fbMode === 'th2mm' ? TH_FONT : MM_FONT;
+  const qSubFont = fbMode === 'th2mm' ? MM_FONT : TH_FONT;
+
+  const qMainFit = fitTextLines(ctx, qMainText, qW - 76, 58, 36, 2, '800', qMainFont);
+  const qSubFit = qSubText ? fitTextLines(ctx, qSubText, qW - 76, 48, 32, 2, '700', qSubFont) : { size: 0, lines: [] };
+
+  const mainLH = qMainFit.size * 1.28;
+  const subLH = qSubFit.size * 1.35;
+  const totalQH = qMainFit.lines.length * mainLH + (qSubFit.lines.length ? 14 + qSubFit.lines.length * subLH : 0);
+  let curY = qY + 76 + (qH - 92 - totalQH) / 2 + mainLH / 2;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `800 ${qMainFit.size}px ${qMainFont}`;
+  qMainFit.lines.forEach(line => {
+    ctx.fillText(line, W / 2, curY);
+    curY += mainLH;
+  });
+
+  if (qSubFit.lines.length) {
+    curY = curY - mainLH / 2 + 14 + subLH / 2;
+    ctx.fillStyle = t.qSub;
+    ctx.font = `700 ${qSubFit.size}px ${qSubFont}`;
+    qSubFit.lines.forEach(line => {
+      ctx.fillText(line, W / 2, curY);
+      curY += subLH;
+    });
+  }
+
+  // Middle prompt
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 33px ${TH_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(
+    fbMode === 'th2mm' ? '👇 ภาษาพม่าพูดว่ายังไง? เลือกข้อ 1 – 4 เลย!' : '👇 แปลเป็นภาษาไทยว่าอะไร? เลือกข้อ 1 – 4 เลย!',
+    W / 2,
+    464
+  );
+
+  // 4 Choice Cards
+  const cX = 48, cW = W - 96, cH = 168, cGap = 20, cStartY = 502;
+  options.forEach((opt, i) => {
+    const y = cStartY + i * (cH + cGap);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.24)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    roundRectPath(ctx, cX, y, cW, cH, 26);
+    ctx.fillStyle = 'rgba(255,255,255,0.97)';
+    ctx.fill();
+    ctx.restore();
+
+    // Left colored number badge
+    const bSize = 96;
+    const bX = cX + 24;
+    const bY = y + (cH - bSize) / 2;
+    ctx.save();
+    roundRectPath(ctx, bX, bY, bSize, bSize, 24);
+    ctx.fillStyle = CHOICE_BADGE_COLORS[i];
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 54px ${TH_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(i + 1), bX + bSize / 2, bY + bSize / 2 + 2);
+    ctx.restore();
+
+    // Choice texts (equal visual size for Thai & Burmese)
+    const txX = bX + bSize + 28;
+    const txMaxW = cX + cW - txX - 28;
+    const line1Text = fbMode === 'th2mm' ? opt.mm : opt.th;
+    const line2Text = fbMode === 'th2mm' ? opt.pron : (opt.thMm || '');
+    const line1Font = fbMode === 'th2mm' ? MM_FONT : TH_FONT;
+    const line2Font = fbMode === 'th2mm' ? TH_FONT : MM_FONT;
+
+    let fit1 = fitTextLines(ctx, line1Text, txMaxW, 44, 26, 2, '700', line1Font);
+    let fit2 = line2Text ? fitTextLines(ctx, line2Text, txMaxW, 40, 24, 2, '700', line2Font) : { size: 0, lines: [] };
+
+    if (fit1.lines.length + fit2.lines.length >= 4) {
+      fit1 = fitTextLines(ctx, line1Text, txMaxW, 30, 22, 2, '700', line1Font);
+      fit2 = line2Text ? fitTextLines(ctx, line2Text, txMaxW, 28, 20, 2, '700', line2Font) : { size: 0, lines: [] };
+    }
+
+    const lh1 = fit1.size * 1.24;
+    const lh2 = fit2.size * 1.22;
+    const blockH = fit1.lines.length * lh1 + (fit2.lines.length ? 8 + fit2.lines.length * lh2 : 0);
+    let ty = y + (cH - blockH) / 2 + lh1 / 2;
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `700 ${fit1.size}px ${line1Font}`;
+    fit1.lines.forEach(line => {
+      ctx.fillText(line, txX, ty);
+      ty += lh1;
+    });
+
+    if (fit2.lines.length) {
+      ty = ty - lh1 / 2 + 8 + lh2 / 2;
+      ctx.fillStyle = t.choiceSub;
+      ctx.font = `700 ${fit2.size}px ${line2Font}`;
+      fit2.lines.forEach(line => {
+        ctx.fillText(line, txX, ty);
+        ty += lh2;
+      });
+    }
+  });
+
+  // Bottom CTA pill banner
+  const fY = 1252, fH = 66;
+  ctx.save();
+  roundRectPath(ctx, 48, fY, W - 96, fH, 33);
+  ctx.fillStyle = t.footerBg;
+  ctx.fill();
+  ctx.fillStyle = t.footerText;
+  ctx.font = `800 31px ${TH_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('💬 พิมพ์ตอบ 1 / 2 / 3 / 4 ใต้โพสต์  •  🎯 กดตรวจเฉลยในคอมเมนต์!', W / 2, fY + fH / 2 + 1);
+  ctx.restore();
+}
+
+function openImgModal(id) {
+  modalImgId = id;
+  document.getElementById('img-modal-title').textContent = `🖼️ พรีวิวภาพโพสต์ข้อที่ #${id}`;
+  document.getElementById('img-caption-preview').textContent = buildShortCaption(id);
+  document.getElementById('img-modal').classList.remove('hidden');
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => drawPoster(id));
+  } else {
+    drawPoster(id);
+  }
+}
+
+function closeImgModal() {
+  document.getElementById('img-modal').classList.add('hidden');
+}
+
+function setImgTheme(theme) {
+  currentImgTheme = theme;
+  document.querySelectorAll('#img-theme-row .theme-pill[data-theme]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === theme);
+  });
+  if (modalImgId) drawPoster(modalImgId);
+}
+
+function rerollModalChoices() {
+  if (!modalImgId) return;
+  getFbOptions(modalImgId, true);
+  drawPoster(modalImgId);
+  renderFbList();
+  showToast(`🎲 สุ่มตัวเลือกข้อ #${modalImgId} ใหม่แล้ว (ลิงค์อัปเดตตรงกันอัตโนมัติ)`);
+}
+
+function copyShortCaption() {
+  if (!modalImgId) return;
+  copyText(buildShortCaption(modalImgId), `✅ ก๊อปแคปชั่นสั้นข้อ #${modalImgId} แล้ว!`);
+}
+
+function downloadPosterImg() {
+  if (!modalImgId) return;
+  const canvas = document.getElementById('poster-canvas');
+  const link = document.createElement('a');
+  link.download = `burmese-quiz-${modalImgId}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  showToast(`⬇️ บันทึกรูปข้อ #${modalImgId} เรียบร้อย! อัปโหลดลงเฟสได้เลย`);
+}
+
+function copyPosterImg() {
+  if (!modalImgId) return;
+  const canvas = document.getElementById('poster-canvas');
+  canvas.toBlob(blob => {
+    if (blob && navigator.clipboard && window.ClipboardItem) {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+        .then(() => showToast(`🖼️ ก๊อปภาพข้อ #${modalImgId} แล้ว! กดวาง (Ctrl+V) หน้าเฟสได้เลย`))
+        .catch(() => downloadPosterImg());
+    } else {
+      downloadPosterImg();
+    }
+  }, 'image/png');
 }
 
 renderCategories();
