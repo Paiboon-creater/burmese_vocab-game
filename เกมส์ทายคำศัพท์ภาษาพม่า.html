@@ -660,6 +660,30 @@
     from { transform: translateY(0) scale(1); }
     to { transform: translateY(-8px) scale(1.1); }
   }
+  .round-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .round-btn {
+    padding: 9px 6px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: var(--card2);
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.15s;
+  }
+  .round-btn.active {
+    border-color: var(--teal);
+    background: rgba(20,184,166,0.18);
+    color: #5eead4;
+  }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -683,6 +707,12 @@
           <span class="m-title">ไทย ➔ พม่า</span>
           <span class="m-sub">เห็นไทย + คำอ่านพม่า ทายภาษาพม่า</span>
         </button>
+      </div>
+      <div class="section-title" style="font-size:0.9rem;margin-bottom:7px;">จำนวนข้อต่อรอบ (สั้นกระชับ พอดีลงสตอรี่)</div>
+      <div class="round-row">
+        <button class="round-btn active" id="round-5" onclick="setRoundSize(5)">⚡ ทีละ 5 ข้อ</button>
+        <button class="round-btn" id="round-10" onclick="setRoundSize(10)">🎯 ทีละ 10 ข้อ</button>
+        <button class="round-btn" id="round-0" onclick="setRoundSize(0)">📚 ทั้งหมด</button>
       </div>
       <button class="btn-teal" id="btn-open-vocab" onclick="openVocab()">📖 เปิดคลังคำศัพท์ทั้งหมด (267 คำ) ไว้อ่านทบทวน</button>
       <button class="btn-fb" id="btn-open-fb" onclick="openFbStudio()">📢 แยกข้อก๊อปโพสต์ลงเฟส (ข้อ 1–267) ✨</button>
@@ -735,7 +765,7 @@
       <p id="res-sub" style="color:#cbd5e1;margin:0 0 14px;"></p>
       <button class="btn-primary hidden" id="btn-celebrate-again" onclick="launchFireworks(6000, 14); playVictoryFanfare();">🎆 จุดพลุฉลองอีกรอบ!</button>
       <button class="btn-primary hidden" id="btn-retry-wrong" onclick="retryWrong()">🔁 ฝึกซ้ำเฉพาะข้อที่ตอบผิด</button>
-      <button class="btn-teal" onclick="replayCurrent()">🔄 เล่นหมวดนี้อีกครั้ง</button>
+      <button class="btn-teal" id="btn-replay-current" onclick="replayCurrent()">➡️ เล่นชุดถัดไปอีก 5 ข้อ</button>
       <button class="btn-sm" style="width:100%;margin-top:8px;padding:11px;" onclick="goHome()">🏠 กลับหน้าเลือกหมวด</button>
     </div>
   </div>
@@ -1249,8 +1279,38 @@ function restoreFullHeader() {
   document.getElementById('quiz-progress').classList.remove('hidden');
 }
 
+let quizRoundSize = 5;
+const catDeckMap = {};
+
+function setRoundSize(size) {
+  quizRoundSize = size;
+  [5, 10, 0].forEach(n => {
+    const btn = document.getElementById('round-' + n);
+    if (btn) btn.classList.toggle('active', n === size);
+  });
+  renderCategories();
+}
+
+function drawNextBatch(catId, pool, count) {
+  if (!count || count >= pool.length) return shuffle(pool);
+  if (!catDeckMap[catId] || catDeckMap[catId].length === 0) {
+    catDeckMap[catId] = shuffle(pool);
+  }
+  const batch = [];
+  while (batch.length < count) {
+    if (catDeckMap[catId].length === 0) {
+      const usedSet = new Set(batch);
+      catDeckMap[catId] = shuffle(pool.filter(x => !usedSet.has(x)));
+      if (catDeckMap[catId].length === 0) break;
+    }
+    batch.push(catDeckMap[catId].shift());
+  }
+  return batch;
+}
+
 function renderCategories() {
   const qaCount = VOCAB.filter(v => QA_CATS.includes(v.cat)).length;
+  const allCount = quizRoundSize || 20;
   document.getElementById('header-sub').textContent = `คัดครบ ${VOCAB.length} คำและประโยคใช้จริง พร้อมคำอ่านไทย อักษรพม่า และตัวอย่างคำตอบ`;
   document.getElementById('btn-open-vocab').textContent = `📖 เปิดคลังคำศัพท์ & คำถาม-คำตอบ (${VOCAB.length} รายการ)`;
   document.getElementById('btn-open-fb').textContent = `📢 แยกข้อก๊อปโพสต์ลงเฟส (ข้อ 1–${VOCAB.length}) ✨`;
@@ -1258,28 +1318,30 @@ function renderCategories() {
   let html = `
     <button class="cat-btn all-btn" onclick="startQuiz('all')">
       <div>
-        <div class="cat-name">⚡ รวมทุกหมวด (สุ่มท้าประลอง 20 ข้อ)</div>
+        <div class="cat-name">⚡ รวมทุกหมวด (สุ่มท้าประลอง ${allCount} ข้อ)</div>
         <div class="cat-sub">สุ่มคำศัพท์และประโยคจากทั้ง ${CATEGORIES.length} หมวด</div>
       </div>
-      <span class="badge">20 ข้อ</span>
+      <span class="badge">${allCount} ข้อ</span>
     </button>
     <button class="cat-btn qa-btn" onclick="startQaQuiz()">
       <div>
         <div class="cat-name">❓ ฝึกประโยคคำถามชีวิตประจำวัน (ไทย ➔ พม่า)</div>
-        <div class="cat-sub">สุ่มจาก ${qaCount} ประโยค (ใคร/อะไร/ที่ไหน/เท่าไหร่/ยังไง/ทำไม/กับใคร) มีตัวเลือกพม่า+เฉลยคำตอบ</div>
+        <div class="cat-sub">สุ่มทีละ ${allCount} ข้อ จาก ${qaCount} ประโยค (ใคร/อะไร/ที่ไหน/เท่าไหร่/ยังไง/ทำไม/กับใคร)</div>
       </div>
-      <span class="badge">20 ข้อ</span>
+      <span class="badge">${allCount} ข้อ</span>
     </button>
   `;
   CATEGORIES.forEach(c => {
     const count = VOCAB.filter(v => v.cat === c.id).length;
+    const playCount = quizRoundSize ? Math.min(quizRoundSize, count) : count;
+    const badgeText = quizRoundSize && count > quizRoundSize ? `${playCount} / ${count} ข้อ` : `${count} ข้อ`;
     html += `
       <button class="cat-btn" onclick="startQuiz('${c.id}')">
         <div>
           <div class="cat-name">${c.name}</div>
           <div class="cat-sub">${c.desc}</div>
         </div>
-        <span class="badge">${count} ข้อ</span>
+        <span class="badge">${badgeText}</span>
       </button>
     `;
   });
@@ -1300,11 +1362,13 @@ function startQuiz(catId, customList) {
   if (customList) {
     quizList = shuffle(customList);
   } else if (catId === 'all') {
-    quizList = shuffle(VOCAB).slice(0, 20);
+    quizList = drawNextBatch('all', VOCAB, quizRoundSize || 20);
   } else if (catId === 'qa100') {
-    quizList = shuffle(VOCAB.filter(v => QA_CATS.includes(v.cat))).slice(0, 20);
+    const qaPool = VOCAB.filter(v => QA_CATS.includes(v.cat));
+    quizList = drawNextBatch('qa100', qaPool, quizRoundSize || 20);
   } else {
-    quizList = shuffle(VOCAB.filter(v => v.cat === catId));
+    const catPool = VOCAB.filter(v => v.cat === catId);
+    quizList = drawNextBatch(catId, catPool, quizRoundSize);
   }
   wrongList = [];
   idx = 0;
@@ -1468,6 +1532,10 @@ function showResult() {
     retryBtn.classList.remove('hidden');
   } else {
     retryBtn.classList.add('hidden');
+  }
+  const replayBtn = document.getElementById('btn-replay-current');
+  if (replayBtn) {
+    replayBtn.textContent = quizRoundSize ? `➡️ เล่นชุดถัดไปอีก ${quizRoundSize} ข้อ` : '🔄 เล่นหมวดนี้อีกครั้ง';
   }
   showScreen('screen-result');
   if (isPerfect) {
