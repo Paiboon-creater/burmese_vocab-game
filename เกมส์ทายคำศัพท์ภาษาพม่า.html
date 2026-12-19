@@ -1949,9 +1949,9 @@
 
     function copyCatLockedLink(catId) {
       const n = quizRoundSize || 5;
-      const link = `${SITE_URL}?cat=${encodeURIComponent(catId)}&n=${n}&mode=${gameMode}&fb=1`;
+      const link = `${SITE_URL}?cat=${encodeURIComponent(catId)}&n=${n}&mode=${gameMode}`;
       const catName = getCatName(catId);
-      copyText(link, `🔗 ก๊อปลิงค์เฉพาะกลุ่มเฟส "${catName}" (${n} ข้อ) แล้ว! วางในคอมเมนต์ได้เลย`);
+      copyText(link, `🔗 ก๊อปลิงค์ "${catName}" (${n} ข้อ) แล้ว! วางในคอมเมนต์ได้เลย`);
     }
 
     function startLockedCategoryQuiz(catId, setNum, count) {
@@ -2696,9 +2696,9 @@
     function getSingleLink(id) {
       const seedOffset = fbSeedMap[id] || 0;
       if (fbLinkCount === 5) {
-        return `${SITE_URL}?q=${id}&mode=${fbMode}&n=5&fb=1${seedOffset ? '&s=' + seedOffset : ''}`;
+        return `${SITE_URL}?q=${id}&mode=${fbMode}&n=5${seedOffset ? '&s=' + seedOffset : ''}`;
       }
-      return `${SITE_URL}?q=${id}&mode=${fbMode}&only=1&fb=1${seedOffset ? '&s=' + seedOffset : ''}`;
+      return `${SITE_URL}?q=${id}&mode=${fbMode}&only=1${seedOffset ? '&s=' + seedOffset : ''}`;
     }
 
     function buildFbPostText(id) {
@@ -3027,7 +3027,7 @@
       const n = parseInt(params.get('n') || '0', 10);
       const setNum = parseInt(params.get('set') || '0', 10);
       const only = params.get('only');
-      const requireFb = params.get('fb') === '1';
+      const requireFb = params.get('lockfb') === '1';
 
       if (requireFb && !isFromFacebook(params)) {
         showFacebookGate();
