@@ -1137,6 +1137,54 @@
       }
     }
 
+    .fb-gate-card {
+      text-align: center;
+      padding: 28px 20px;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 2px solid rgba(59, 130, 246, 0.55);
+      border-radius: 22px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+    }
+
+    .fb-gate-icon {
+      font-size: 3.4rem;
+      margin-bottom: 8px;
+    }
+
+    .fb-gate-badge {
+      display: inline-block;
+      margin: 8px 0 12px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      color: #93c5fd;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .btn-fb-join {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #1877f2, #2563eb);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-decoration: none;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(24, 119, 242, 0.45);
+    }
+
+    .btn-fb-join:active {
+      transform: scale(0.98);
+    }
+
     .hidden {
       display: none !important;
     }
@@ -1241,8 +1289,26 @@
           ฝึกซ้ำเฉพาะข้อที่ตอบผิด</button>
         <button class="btn-teal hidden" id="btn-next-set" onclick="playNextSet()">➡️ เล่นชุดถัดไป</button>
         <button class="btn-teal" id="btn-replay-current" onclick="replayCurrent()">🔄 เล่นชุดนี้อีกครั้ง</button>
+        <a class="btn-fb-join hidden" id="btn-result-fb-group" href="https://www.facebook.com/share/g/1FkEMaUR8n/" target="_blank" rel="noopener noreferrer">📘 กลับไปคอมเมนต์คะแนนในกลุ่ม "ฝึกภาษาพม่า–ไทย ใช้พูดจริงทุกวัน"</a>
         <button class="btn-sm" id="btn-result-home" style="width:100%;margin-top:8px;padding:11px;"
           onclick="goHome()">🏠 กลับหน้าเลือกหมวด</button>
+      </div>
+    </div>
+
+    <!-- FACEBOOK-ONLY ACCESS GATE SCREEN -->
+    <div id="screen-fb-gate" class="hidden">
+      <div class="fb-gate-card">
+        <div class="fb-gate-icon">🔒</div>
+        <h2 style="margin:0 0 6px;color:#ffffff;font-size:1.35rem;">สงวนสิทธิ์เฉพาะสมาชิกกลุ่ม Facebook</h2>
+        <div class="fb-gate-badge">🇲🇲 ฝึกภาษาพม่า–ไทย ใช้พูดจริงทุกวัน 🇹🇭</div>
+        <p style="color:#cbd5e1;font-size:0.96rem;line-height:1.65;margin:0 0 10px;">
+          เกมทายคำศัพท์ชุดนี้เปิดให้เล่นเฉพาะผู้ที่กดเข้าผ่านลิงค์ใน<br>
+          <b style="color:#fcd34d;">กลุ่ม Facebook "ฝึกภาษาพม่า–ไทย ใช้พูดจริงทุกวัน"</b> เท่านั้นครับ<br>
+          <span style="font-size:0.86rem;color:#94a3b8;">(ไม่อนุญาตให้นำลิงค์ไปเปิดหรือแชร์นอก Facebook)</span>
+        </p>
+        <a class="btn-fb-join" href="https://www.facebook.com/share/g/1FkEMaUR8n/" target="_blank" rel="noopener noreferrer">
+          📘 เข้าสู่กลุ่ม Facebook เพื่อเล่นฟรี!
+        </a>
       </div>
     </div>
 
@@ -1730,7 +1796,7 @@
       }
       const ansOverlay = document.getElementById('answer-overlay');
       if (ansOverlay) ansOverlay.classList.add('hidden');
-      ['screen-home', 'screen-quiz', 'screen-result', 'screen-vocab', 'screen-fb'].forEach(s => {
+      ['screen-home', 'screen-quiz', 'screen-result', 'screen-vocab', 'screen-fb', 'screen-fb-gate'].forEach(s => {
         document.getElementById(s).classList.toggle('hidden', s !== id);
       });
       window.scrollTo(0, 0);
@@ -1883,9 +1949,9 @@
 
     function copyCatLockedLink(catId) {
       const n = quizRoundSize || 5;
-      const link = `${SITE_URL}?cat=${encodeURIComponent(catId)}&n=${n}&mode=${gameMode}`;
+      const link = `${SITE_URL}?cat=${encodeURIComponent(catId)}&n=${n}&mode=${gameMode}&fb=1`;
       const catName = getCatName(catId);
-      copyText(link, `🔗 ก๊อปลิงค์ "${catName}" (${n} ข้อ) แล้ว! วางในคอมเมนต์ได้เลย`);
+      copyText(link, `🔗 ก๊อปลิงค์เฉพาะกลุ่มเฟส "${catName}" (${n} ข้อ) แล้ว! วางในคอมเมนต์ได้เลย`);
     }
 
     function startLockedCategoryQuiz(catId, setNum, count) {
@@ -2269,10 +2335,14 @@
       const nextSetBtn = document.getElementById('btn-next-set');
       const replayBtn = document.getElementById('btn-replay-current');
       const resHomeBtn = document.getElementById('btn-result-home');
+      const resFbGroupBtn = document.getElementById('btn-result-fb-group');
       if (resHomeBtn) {
         resHomeBtn.classList.toggle('hidden', lockedSingleMode);
         resHomeBtn.textContent = fromFbPreview ? '⬅ กลับหน้าสร้างโพสต์' : '🏠 กลับหน้าเลือกหมวด';
         resHomeBtn.onclick = fromFbPreview ? handleQuizBack : goHome;
+      }
+      if (resFbGroupBtn) {
+        resFbGroupBtn.classList.toggle('hidden', !lockedSingleMode);
       }
       if (currentCatId === 'fb_link' || currentCatId === 'cat_link') {
         nextSetBtn.classList.add('hidden');
@@ -2564,6 +2634,24 @@
     const fbChoiceCache = {};
     const NUM_EMOJIS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣'];
     const SITE_URL = 'https://burmesevocab-game.vercel.app/vocab';
+    const FB_GROUP_URL = 'https://www.facebook.com/share/g/1FkEMaUR8n/';
+
+    function isFromFacebook(params) {
+      const ref = (document.referrer || '').toLowerCase();
+      const ua = (navigator.userAgent || '');
+      return (
+        /facebook\.com|fb\.com|messenger\.com|instagram\.com/i.test(ref) ||
+        /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger/i.test(ua) ||
+        params.has('fbclid')
+      );
+    }
+
+    function showFacebookGate() {
+      lockedSingleMode = true;
+      document.getElementById('header-title').textContent = '🔒 เกมส์ทายคำศัพท์ภาษาพม่า';
+      document.getElementById('header-sub').textContent = 'สำหรับสมาชิกกลุ่ม "ฝึกภาษาพม่า–ไทย ใช้พูดจริงทุกวัน"';
+      showScreen('screen-fb-gate');
+    }
 
     function seededShuffle(arr, seed) {
       const a = arr.slice();
@@ -2608,9 +2696,9 @@
     function getSingleLink(id) {
       const seedOffset = fbSeedMap[id] || 0;
       if (fbLinkCount === 5) {
-        return `${SITE_URL}?q=${id}&mode=${fbMode}&n=5${seedOffset ? '&s=' + seedOffset : ''}`;
+        return `${SITE_URL}?q=${id}&mode=${fbMode}&n=5&fb=1${seedOffset ? '&s=' + seedOffset : ''}`;
       }
-      return `${SITE_URL}?q=${id}&mode=${fbMode}&only=1${seedOffset ? '&s=' + seedOffset : ''}`;
+      return `${SITE_URL}?q=${id}&mode=${fbMode}&only=1&fb=1${seedOffset ? '&s=' + seedOffset : ''}`;
     }
 
     function buildFbPostText(id) {
@@ -2939,6 +3027,13 @@
       const n = parseInt(params.get('n') || '0', 10);
       const setNum = parseInt(params.get('set') || '0', 10);
       const only = params.get('only');
+      const requireFb = params.get('fb') === '1';
+
+      if (requireFb && !isFromFacebook(params)) {
+        showFacebookGate();
+        return;
+      }
+
       if (m === 'th2mm' || m === 'mm2th') setMode(m);
       if (cat) {
         if (!m) setMode('th2mm');
