@@ -130,6 +130,52 @@
   }
   .cat-name { font-weight: 700; font-size: 0.98rem; }
   .cat-sub { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+  .cat-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 13px;
+    transition: 0.12s;
+  }
+  .cat-card:hover { border-color: rgba(20,184,166,0.55); }
+  .cat-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .set-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .set-chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(56,189,248,0.35);
+    background: rgba(15,23,42,0.75);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+  .set-chip:hover { border-color: var(--gold); color: var(--gold-light); }
+  .set-chip:active { transform: scale(0.96); }
+  .set-chip.done {
+    border-color: rgba(34,197,94,0.65);
+    background: rgba(34,197,94,0.18);
+    color: #86efac;
+  }
+  .set-chip.rand-chip {
+    border-color: rgba(245,158,11,0.45);
+    color: var(--gold-light);
+  }
   .badge {
     background: rgba(0,0,0,0.28);
     padding: 4px 10px;
@@ -869,8 +915,9 @@
       <p id="res-sub" style="color:#cbd5e1;margin:0 0 14px;"></p>
       <button class="btn-primary hidden" id="btn-celebrate-again" onclick="launchFireworks(6000, 14); playVictoryFanfare();">🎆 จุดพลุฉลองอีกรอบ!</button>
       <button class="btn-primary hidden" id="btn-retry-wrong" onclick="retryWrong()">🔁 ฝึกซ้ำเฉพาะข้อที่ตอบผิด</button>
-      <button class="btn-teal" id="btn-replay-current" onclick="replayCurrent()">➡️ เล่นชุดถัดไปอีก 5 ข้อ</button>
-      <button class="btn-sm" style="width:100%;margin-top:8px;padding:11px;" onclick="goHome()">🏠 กลับหน้าเลือกหมวด</button>
+      <button class="btn-teal hidden" id="btn-next-set" onclick="playNextSet()">➡️ เล่นชุดถัดไป</button>
+      <button class="btn-teal" id="btn-replay-current" onclick="replayCurrent()">🔄 เล่นชุดนี้อีกครั้ง</button>
+      <button class="btn-sm" id="btn-result-home" style="width:100%;margin-top:8px;padding:11px;" onclick="goHome()">🏠 กลับหน้าเลือกหมวด</button>
     </div>
   </div>
 
@@ -906,6 +953,8 @@
         </button>
       </div>
       <div class="fb-toggle-row">
+        <label><input type="radio" name="fb-link-n" id="fb-link-5" value="5" checked onchange="setFbLinkCount(5)"> 🎯 ลิงค์คอมเมนต์เล่น 5 ข้อ (ข้อนี้ + อีก 4 ข้อ)</label>
+        <label><input type="radio" name="fb-link-n" id="fb-link-1" value="1" onchange="setFbLinkCount(1)"> 🔒 เฉพาะข้อนี้ข้อเดียว (1 ข้อ)</label>
         <label><input type="checkbox" id="fb-opt-tags" checked onchange="renderFbList()"> 🏷️ แนบแฮชแท็กท้ายโพสต์</label>
       </div>
       <input type="text" class="search-input" id="fb-search" placeholder="🔍 ค้นหาเลขข้อ (เช่น #192) หรือคำศัพท์..." oninput="resetFbLimitAndRender()">
@@ -1383,10 +1432,32 @@ function restoreFullHeader() {
   document.getElementById('btn-mode-toggle').classList.remove('hidden');
   document.getElementById('quiz-stats').classList.remove('hidden');
   document.getElementById('quiz-progress').classList.remove('hidden');
+  const resHomeBtn = document.getElementById('btn-result-home');
+  if (resHomeBtn) resHomeBtn.classList.remove('hidden');
 }
 
 let quizRoundSize = 5;
+let currentSetIndex = null; // 0-based set index when playing a specific set, null when random/all
+let currentSetLabel = '';
 const catDeckMap = {};
+const COMPLETED_SETS_KEY = 'burmese_vocab_completed_sets_v1';
+
+function getCompletedSets() {
+  try {
+    return JSON.parse(localStorage.getItem(COMPLETED_SETS_KEY) || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function markSetCompleted(catId, size, setIdx) {
+  if (!size || setIdx === null || setIdx === undefined) return;
+  try {
+    const map = getCompletedSets();
+    map[`${catId}_s${size}_b${setIdx}`] = true;
+    localStorage.setItem(COMPLETED_SETS_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
 
 function setRoundSize(size) {
   quizRoundSize = size;
@@ -1417,6 +1488,7 @@ function drawNextBatch(catId, pool, count) {
 function renderCategories() {
   const qaCount = VOCAB.filter(v => QA_CATS.includes(v.cat)).length;
   const allCount = quizRoundSize || 20;
+  const completed = getCompletedSets();
   document.getElementById('header-sub').textContent = `คัดครบ ${VOCAB.length} คำและประโยคใช้จริง พร้อมคำอ่านไทย อักษรพม่า และตัวอย่างคำตอบ`;
   document.getElementById('btn-open-vocab').textContent = `📖 เปิดคลังคำศัพท์ & คำถาม-คำตอบ (${VOCAB.length} รายการ)`;
   document.getElementById('btn-open-fb').textContent = `📢 แยกข้อก๊อปโพสต์ลงเฟส (ข้อ 1–${VOCAB.length}) ✨`;
@@ -1439,19 +1511,63 @@ function renderCategories() {
   `;
   CATEGORIES.forEach(c => {
     const count = VOCAB.filter(v => v.cat === c.id).length;
-    const playCount = quizRoundSize ? Math.min(quizRoundSize, count) : count;
-    const badgeText = quizRoundSize && count > quizRoundSize ? `${playCount} / ${count} ข้อ` : `${count} ข้อ`;
-    html += `
-      <button class="cat-btn" onclick="startQuiz('${c.id}')">
-        <div>
-          <div class="cat-name">${c.name}</div>
-          <div class="cat-sub">${c.desc}</div>
+    if (quizRoundSize && count > quizRoundSize) {
+      const numSets = Math.ceil(count / quizRoundSize);
+      let chipsHtml = '';
+      for (let s = 0; s < numSets; s++) {
+        const startNum = s * quizRoundSize + 1;
+        const endNum = Math.min((s + 1) * quizRoundSize, count);
+        const isDone = !!completed[`${c.id}_s${quizRoundSize}_b${s}`];
+        chipsHtml += `<button class="set-chip ${isDone ? 'done' : ''}" onclick="startSetQuiz('${c.id}', ${s})">${isDone ? '✅ ' : ''}ชุด ${s + 1} (${startNum}-${endNum})</button>`;
+      }
+      chipsHtml += `<button class="set-chip rand-chip" onclick="startQuiz('${c.id}')">🎲 สุ่ม ${quizRoundSize} ข้อ</button>`;
+      html += `
+        <div class="cat-card">
+          <div class="cat-card-head" onclick="startSetQuiz('${c.id}', 0)">
+            <div>
+              <div class="cat-name">${c.name}</div>
+              <div class="cat-sub">${c.desc}</div>
+            </div>
+            <span class="badge">${numSets} ชุด (${count} ข้อ)</span>
+          </div>
+          <div class="set-chips">${chipsHtml}</div>
         </div>
-        <span class="badge">${badgeText}</span>
-      </button>
-    `;
+      `;
+    } else {
+      html += `
+        <button class="cat-btn" onclick="startQuiz('${c.id}')">
+          <div>
+            <div class="cat-name">${c.name}</div>
+            <div class="cat-sub">${c.desc}</div>
+          </div>
+          <span class="badge">${count} ข้อ</span>
+        </button>
+      `;
+    }
   });
   el.innerHTML = html;
+}
+
+function startSetQuiz(catId, setIdx) {
+  singleQuestionMode = false;
+  lockedSingleMode = false;
+  fromFbPreview = false;
+  currentSingleId = null;
+  currentLinkCount = 1;
+  restoreFullHeader();
+  currentCatId = catId;
+  currentSetIndex = setIdx;
+  const catPool = VOCAB.filter(v => v.cat === catId);
+  const start = setIdx * quizRoundSize;
+  const end = Math.min(start + quizRoundSize, catPool.length);
+  currentSetLabel = `ชุดที่ ${setIdx + 1} (ข้อ ${start + 1}–${end})`;
+  quizList = catPool.slice(start, end);
+  wrongList = [];
+  idx = 0;
+  score = 0;
+  streak = 0;
+  showScreen('screen-quiz');
+  renderQuestion();
 }
 
 function startQaQuiz() {
@@ -1463,8 +1579,12 @@ function startQuiz(catId, customList) {
   singleQuestionMode = false;
   lockedSingleMode = false;
   fromFbPreview = false;
+  currentSingleId = null;
+  currentLinkCount = 1;
   restoreFullHeader();
   currentCatId = catId;
+  currentSetIndex = null;
+  currentSetLabel = '';
   if (customList) {
     quizList = shuffle(customList);
   } else if (catId === 'all') {
@@ -1485,12 +1605,34 @@ function startQuiz(catId, customList) {
 }
 
 function replayCurrent() {
-  startQuiz(currentCatId);
+  if (currentCatId === 'fb_link' && currentSingleId) {
+    startSingleQuestion(currentSingleId, lockedSingleMode, currentLinkCount);
+  } else if (currentSetIndex !== null && quizRoundSize) {
+    startSetQuiz(currentCatId, currentSetIndex);
+  } else {
+    startQuiz(currentCatId);
+  }
 }
 
 function retryWrong() {
   if (!wrongList.length) return;
+  if (currentCatId === 'fb_link') {
+    quizList = shuffle(wrongList);
+    wrongList = [];
+    idx = 0;
+    score = 0;
+    streak = 0;
+    showScreen('screen-quiz');
+    renderQuestion();
+    return;
+  }
   startQuiz(currentCatId, wrongList);
+}
+
+function playNextSet() {
+  if (currentSetIndex !== null && quizRoundSize) {
+    startSetQuiz(currentCatId, currentSetIndex + 1);
+  }
 }
 
 function getCatName(catId) {
@@ -1506,7 +1648,9 @@ function renderQuestion() {
   document.getElementById('q-score').textContent = `คะแนน: ${score}`;
   document.getElementById('q-streak').textContent = `🔥 ${streak}`;
   document.getElementById('progress-fill').style.width = `${(idx / total) * 100}%`;
-  document.getElementById('q-cat').textContent = getCatName(item.cat);
+  document.getElementById('q-cat').textContent = currentSetLabel
+    ? `${getCatName(item.cat)} · ${currentSetLabel}`
+    : getCatName(item.cat);
 
   if (gameMode === 'mm2th') {
     document.getElementById('q-main').textContent = item.pron;
@@ -1518,9 +1662,10 @@ function renderQuestion() {
     document.getElementById('q-hint').textContent = 'เลือกความหมายภาษาพม่าที่ถูกต้อง';
   }
 
-  // Build 4 choices (if singleQuestionMode, use exact same choices as Facebook post!)
+  // Build 4 choices (if first question of Facebook link, use exact same choices as Facebook post!)
+  const isPostMatchedQuestion = currentSingleId && idx === 0 && (singleQuestionMode || currentCatId === 'fb_link');
   let options;
-  if (singleQuestionMode && currentSingleId) {
+  if (isPostMatchedQuestion) {
     options = getFbOptions(currentSingleId, false).options;
   } else {
     const sameCat = VOCAB.filter(v => v.cat === item.cat && v.th !== item.th);
@@ -1539,7 +1684,7 @@ function renderQuestion() {
   options.forEach((opt, i) => {
     const btn = document.createElement('button');
     btn.className = 'choice-btn';
-    const prefix = singleQuestionMode ? `${NUM_EMOJIS[i]} ` : '';
+    const prefix = isPostMatchedQuestion ? `${NUM_EMOJIS[i]} ` : '';
     if (gameMode === 'mm2th') {
       btn.textContent = prefix + opt.th;
     } else {
@@ -1723,7 +1868,13 @@ function showResult() {
   document.getElementById('res-perfect-badge').classList.toggle('hidden', !isPerfect);
   document.getElementById('btn-celebrate-again').classList.toggle('hidden', !isPerfect);
   document.getElementById('res-title').textContent = title;
-  document.getElementById('res-sub').textContent = `ทำได้ ${pct}% (ตอบผิด ${wrongList.length} ข้อ)`;
+  const setSubPrefix = currentSetLabel ? `${getCatName(currentCatId)} · ${currentSetLabel} — ` : '';
+  document.getElementById('res-sub').textContent = `${setSubPrefix}ทำได้ ${pct}% (ตอบผิด ${wrongList.length} ข้อ)`;
+
+  if (isPerfect && currentSetIndex !== null && quizRoundSize) {
+    markSetCompleted(currentCatId, quizRoundSize, currentSetIndex);
+    renderCategories();
+  }
 
   const retryBtn = document.getElementById('btn-retry-wrong');
   if (wrongList.length > 0) {
@@ -1732,8 +1883,31 @@ function showResult() {
   } else {
     retryBtn.classList.add('hidden');
   }
+
+  const nextSetBtn = document.getElementById('btn-next-set');
   const replayBtn = document.getElementById('btn-replay-current');
-  if (replayBtn) {
+  const resHomeBtn = document.getElementById('btn-result-home');
+  if (resHomeBtn) {
+    resHomeBtn.classList.toggle('hidden', lockedSingleMode);
+    resHomeBtn.textContent = fromFbPreview ? '⬅ กลับหน้าสร้างโพสต์' : '🏠 กลับหน้าเลือกหมวด';
+    resHomeBtn.onclick = fromFbPreview ? handleQuizBack : goHome;
+  }
+  if (currentCatId === 'fb_link') {
+    nextSetBtn.classList.add('hidden');
+    replayBtn.textContent = `🔄 เล่นชุด ${currentLinkCount} ข้อนี้อีกครั้ง`;
+  } else if (currentSetIndex !== null && quizRoundSize) {
+    const catCount = VOCAB.filter(v => v.cat === currentCatId).length;
+    const nextStart = (currentSetIndex + 1) * quizRoundSize;
+    if (nextStart < catCount) {
+      const nextEnd = Math.min(nextStart + quizRoundSize, catCount);
+      nextSetBtn.textContent = `➡️ เล่นชุดที่ ${currentSetIndex + 2} ต่อเลย (ข้อ ${nextStart + 1}–${nextEnd})`;
+      nextSetBtn.classList.remove('hidden');
+    } else {
+      nextSetBtn.classList.add('hidden');
+    }
+    replayBtn.textContent = `🔄 เล่นชุดที่ ${currentSetIndex + 1} อีกครั้ง`;
+  } else {
+    nextSetBtn.classList.add('hidden');
     replayBtn.textContent = quizRoundSize ? `➡️ เล่นชุดถัดไปอีก ${quizRoundSize} ข้อ` : '🔄 เล่นหมวดนี้อีกครั้ง';
   }
   showScreen('screen-result');
@@ -1997,6 +2171,8 @@ let singleQuestionMode = false;
 let lockedSingleMode = false;
 let fromFbPreview = false;
 let currentSingleId = null;
+let currentLinkCount = 5;
+let fbLinkCount = 5;
 let fbMode = 'th2mm';
 let fbFilterCat = 'qa100';
 let fbLimit = 25;
@@ -2040,8 +2216,16 @@ function getFbOptions(id, forceNextSeed) {
   return fbChoiceCache[cacheKey];
 }
 
+function setFbLinkCount(n) {
+  fbLinkCount = n;
+  renderFbList();
+}
+
 function getSingleLink(id) {
   const seedOffset = fbSeedMap[id] || 0;
+  if (fbLinkCount === 5) {
+    return `${SITE_URL}?q=${id}&mode=${fbMode}&n=5${seedOffset ? '&s=' + seedOffset : ''}`;
+  }
   return `${SITE_URL}?q=${id}&mode=${fbMode}&only=1${seedOffset ? '&s=' + seedOffset : ''}`;
 }
 
@@ -2089,6 +2273,14 @@ function buildFbPostText(id) {
 
 function buildFbCommentLinkText(id) {
   const link = getSingleLink(id);
+  if (fbLinkCount === 5) {
+    return [
+      `🎯 กดตรวจคำตอบข้อที่ #${id} + ลองเล่นต่อให้ครบ 5 ข้อที่นี่เลยครับ! 👇`,
+      `👉 ${link}`,
+      ``,
+      `(ตอบครบ 5/5 มีพลุฉลองเต็มจอด้วยนะครับ 🎆✨)`
+    ].join('\n');
+  }
   return [
     `🎯 กดตรวจคำตอบข้อที่ #${id} ที่นี่เลยครับ! 👇`,
     `👉 ${link}`,
@@ -2270,7 +2462,7 @@ function renderFbList() {
           <button class="fb-act-post" onclick="copyFbPost(${id})">📋 ก๊อปคำถามแบบข้อความ (วางโพสต์)</button>
         </div>
 
-        <div class="fb-section-label comment-lbl">💬 ส่วนที่ 2: ลิงค์ตรวจคำตอบ (วางในคอมเมนต์ — เปิดเจอข้อนี้ข้อเดียว)</div>
+        <div class="fb-section-label comment-lbl">💬 ส่วนที่ 2: ลิงค์ตรวจคำตอบ (วางในคอมเมนต์ — ${fbLinkCount === 5 ? 'เปิดเจอข้อนี้ + เล่นต่อครบ 5 ข้อ' : 'เปิดเจอข้อนี้ข้อเดียว'})</div>
         <div class="fb-preview comment-box">${commentPreview}</div>
         <div class="fb-ans-strip">✅ เฉลย (สำหรับแอดมิน): ข้อ <b>${NUM_EMOJIS[correctIdx]}</b> — ${escapeHtml(ansSummary)}${item.ansTh ? '<br>💬 ตัวอย่างคำตอบ: ' + escapeHtml(item.ansTh) + ' (' + escapeHtml(item.ansPron) + ')' : ''}</div>
         <div class="fb-actions">
@@ -2295,27 +2487,52 @@ function renderFbList() {
 function playSingleFromFb(id) {
   setMode(fbMode);
   fromFbPreview = true;
-  startSingleQuestion(id, false);
+  startSingleQuestion(id, false, fbLinkCount);
 }
 
-function startSingleQuestion(id, lockOnly) {
+function startSingleQuestion(id, lockOnly, count = 1) {
   const num = parseInt(id, 10);
   if (!num || num < 1 || num > VOCAB.length) return;
-  singleQuestionMode = true;
+  const playN = count > 1 ? count : 1;
+  singleQuestionMode = playN === 1;
   lockedSingleMode = !!lockOnly;
   currentSingleId = num;
-  currentCatId = 'single';
-  quizList = [VOCAB[num - 1]];
+  currentLinkCount = playN;
+  currentCatId = 'fb_link';
+  currentSetIndex = null;
+
+  const firstItem = VOCAB[num - 1];
+  if (playN > 1) {
+    const sameCat = VOCAB.filter((v, idx0) => idx0 !== num - 1 && v.cat === firstItem.cat);
+    const otherCat = VOCAB.filter((v, idx0) => idx0 !== num - 1 && v.cat !== firstItem.cat);
+    const extras = seededShuffle(sameCat, num * 23 + 5).slice(0, playN - 1);
+    if (extras.length < playN - 1) {
+      const more = seededShuffle(otherCat, num * 41 + 9);
+      for (const m of more) {
+        if (extras.length >= playN - 1) break;
+        extras.push(m);
+      }
+    }
+    quizList = [firstItem, ...extras];
+    currentSetLabel = `ชุดพิเศษ ${playN} ข้อ`;
+    document.getElementById('header-title').textContent = `🇲🇲 ทายคำภาษาพม่า (ชุด ${playN} ข้อ • ข้อ #${num})`;
+    document.getElementById('header-sub').textContent = `ตรวจคำตอบข้อ #${num} แล้วเล่นต่อให้ครบ ${playN} ข้อ (เต็ม 100% พลุแตก 🎆)`;
+    document.getElementById('quiz-stats').classList.remove('hidden');
+    document.getElementById('quiz-progress').classList.remove('hidden');
+  } else {
+    quizList = [firstItem];
+    currentSetLabel = '';
+    document.getElementById('header-title').textContent = `🇲🇲 ทายคำภาษาพม่า (ข้อที่ #${num})`;
+    document.getElementById('header-sub').textContent = 'กดเลือกคำตอบด้านล่างเพื่อตรวจเฉลยทันที';
+    document.getElementById('quiz-stats').classList.add('hidden');
+    document.getElementById('quiz-progress').classList.add('hidden');
+  }
+
   wrongList = [];
   idx = 0;
   score = 0;
   streak = 0;
-
-  document.getElementById('header-title').textContent = `🇲🇲 ทายคำภาษาพม่า (ข้อที่ #${num})`;
-  document.getElementById('header-sub').textContent = 'กดเลือกคำตอบด้านล่างเพื่อตรวจเฉลยทันที';
   document.getElementById('btn-mode-toggle').classList.add('hidden');
-  document.getElementById('quiz-stats').classList.add('hidden');
-  document.getElementById('quiz-progress').classList.add('hidden');
 
   const backBtn = document.getElementById('btn-quiz-home');
   if (lockedSingleMode) {
@@ -2334,6 +2551,8 @@ function checkUrlParams() {
   const q = params.get('q');
   const m = params.get('mode');
   const s = parseInt(params.get('s') || '0', 10);
+  const n = parseInt(params.get('n') || '0', 10);
+  const only = params.get('only');
   if (m === 'th2mm' || m === 'mm2th') setMode(m);
   if (q) {
     const qNum = parseInt(q, 10);
@@ -2341,7 +2560,8 @@ function checkUrlParams() {
       fbSeedMap[qNum] = s;
     }
     if (!m) setMode('th2mm');
-    startSingleQuestion(qNum, true);
+    const playCount = n >= 2 && n <= 20 ? n : (only === '1' ? 1 : 5);
+    startSingleQuestion(qNum, true, playCount);
   }
 }
 
