@@ -429,6 +429,14 @@
     font-weight: 600;
     cursor: pointer;
   }
+  .fb-section-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #93c5fd;
+    margin: 8px 0 5px;
+    letter-spacing: 0.2px;
+  }
+  .fb-section-label.comment-lbl { color: #5eead4; margin-top: 12px; }
   .fb-preview {
     background: #0f172a;
     border: 1px solid rgba(255,255,255,0.12);
@@ -437,20 +445,25 @@
     white-space: pre-wrap;
     word-break: break-word;
     font-family: 'Noto Sans Thai', 'Noto Sans Myanmar', sans-serif;
-    font-size: 0.98rem;
+    font-size: 0.96rem;
     line-height: 1.65;
     color: #f8fafc;
     margin-bottom: 8px;
   }
+  .fb-preview.comment-box {
+    border-color: rgba(20,184,166,0.4);
+    background: rgba(15,23,42,0.85);
+    font-size: 0.93rem;
+  }
   .fb-ans-strip {
-    background: rgba(34,197,94,0.12);
-    border: 1px solid rgba(34,197,94,0.35);
+    background: rgba(34,197,94,0.10);
+    border: 1px solid rgba(34,197,94,0.30);
     border-radius: 10px;
-    padding: 8px 11px;
-    font-size: 0.92rem;
+    padding: 7px 11px;
+    font-size: 0.88rem;
     color: #bbf7d0;
     margin-bottom: 10px;
-    line-height: 1.55;
+    line-height: 1.5;
   }
   .fb-actions {
     display: grid;
@@ -458,40 +471,52 @@
     gap: 8px;
   }
   .fb-act-post {
-    padding: 10px 8px;
+    grid-column: 1 / -1;
+    padding: 11px 10px;
     border: none;
     border-radius: 12px;
     background: linear-gradient(135deg, #2563eb, #6366f1);
     color: #fff;
     font-family: inherit;
-    font-size: 0.92rem;
-    font-weight: 700;
+    font-size: 0.95rem;
+    font-weight: 800;
     cursor: pointer;
   }
-  .fb-act-ans {
-    padding: 10px 8px;
+  .fb-act-link {
+    grid-column: 1 / -1;
+    padding: 11px 10px;
     border: none;
     border-radius: 12px;
     background: linear-gradient(135deg, #10b981, #0d9488);
     color: #042f2e;
     font-family: inherit;
-    font-size: 0.92rem;
+    font-size: 0.95rem;
     font-weight: 800;
     cursor: pointer;
   }
+  .fb-act-ans {
+    padding: 8px;
+    border: 1px solid rgba(34,197,94,0.35);
+    border-radius: 10px;
+    background: rgba(34,197,94,0.12);
+    color: #bbf7d0;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
   .fb-act-play {
-    grid-column: 1 / -1;
     padding: 8px;
     border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--card2);
     color: #cbd5e1;
     font-family: inherit;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 600;
     cursor: pointer;
   }
-  .fb-act-post:active, .fb-act-ans:active, .fb-act-play:active { transform: scale(0.98); }
+  .fb-act-post:active, .fb-act-link:active, .fb-act-ans:active, .fb-act-play:active { transform: scale(0.98); }
   .toast {
     position: fixed;
     left: 50%;
@@ -521,8 +546,8 @@
 <body>
 <div class="wrap">
   <div class="header">
-    <h1>🇲🇲 เกมส์ทายคำศัพท์ภาษาพม่า</h1>
-    <p id="header-sub">คัดครบ 148 คำและประโยคใช้จริง พร้อมคำอ่านไทยและอักษรพม่า</p>
+    <h1 id="header-title">🇲🇲 เกมส์ทายคำศัพท์ภาษาพม่า</h1>
+    <p id="header-sub">คัดครบ 267 คำและประโยคใช้จริง พร้อมคำอ่านไทยและอักษรพม่า</p>
   </div>
 
   <!-- HOME SCREEN -->
@@ -551,21 +576,21 @@
 
   <!-- QUIZ SCREEN -->
   <div id="screen-quiz" class="hidden">
-    <div class="topbar">
-      <button class="btn-sm" onclick="goHome()">⬅ หน้าแรก</button>
-      <div style="display:flex;gap:6px;">
+    <div class="topbar" id="quiz-topbar">
+      <button class="btn-sm" id="btn-quiz-home" onclick="handleQuizBack()">⬅ หน้าแรก</button>
+      <div style="display:flex;gap:6px;margin-left:auto;">
         <button class="btn-sm" id="btn-mode-toggle" onclick="toggleQuizMode()">🔄 พม่า ➔ ไทย</button>
         <button class="btn-sm" id="btn-sound" onclick="toggleSound()">🔊 เสียง</button>
       </div>
     </div>
 
     <div class="card">
-      <div class="stats-row">
+      <div class="stats-row" id="quiz-stats">
         <span class="pill" id="q-counter">ข้อ 1 / 15</span>
         <span class="pill score" id="q-score">คะแนน: 0</span>
         <span class="pill streak" id="q-streak">🔥 0</span>
       </div>
-      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-bar" id="quiz-progress"><div class="progress-fill" id="progress-fill"></div></div>
 
       <div class="q-box">
         <div class="q-cat" id="q-cat">หมวด</div>
@@ -625,8 +650,7 @@
         </button>
       </div>
       <div class="fb-toggle-row">
-        <label><input type="checkbox" id="fb-opt-link" checked onchange="renderFbList()"> 🔗 แนบลิงค์กดเช็กเฉลยทันที</label>
-        <label><input type="checkbox" id="fb-opt-tags" checked onchange="renderFbList()"> 🏷️ แนบแฮชแท็ก</label>
+        <label><input type="checkbox" id="fb-opt-tags" checked onchange="renderFbList()"> 🏷️ แนบแฮชแท็กท้ายโพสต์</label>
       </div>
       <input type="text" class="search-input" id="fb-search" placeholder="🔍 ค้นหาเลขข้อ (เช่น #192) หรือคำศัพท์..." oninput="resetFbLimitAndRender()">
       <div class="vocab-filter" id="fb-filter"></div>
@@ -1043,8 +1067,33 @@ function showScreen(id) {
 }
 
 function goHome() {
+  if (lockedSingleMode) return;
   singleQuestionMode = false;
+  fromFbPreview = false;
+  restoreFullHeader();
   showScreen('screen-home');
+}
+
+function handleQuizBack() {
+  if (lockedSingleMode) return;
+  if (fromFbPreview) {
+    singleQuestionMode = false;
+    fromFbPreview = false;
+    restoreFullHeader();
+    openFbStudio();
+    return;
+  }
+  goHome();
+}
+
+function restoreFullHeader() {
+  document.getElementById('header-title').textContent = '🇲🇲 เกมส์ทายคำศัพท์ภาษาพม่า';
+  document.getElementById('header-sub').textContent = `คัดครบ ${VOCAB.length} คำและประโยคใช้จริง พร้อมคำอ่านไทย อักษรพม่า และตัวอย่างคำตอบ`;
+  document.getElementById('btn-quiz-home').classList.remove('hidden');
+  document.getElementById('btn-quiz-home').textContent = '⬅ หน้าแรก';
+  document.getElementById('btn-mode-toggle').classList.remove('hidden');
+  document.getElementById('quiz-stats').classList.remove('hidden');
+  document.getElementById('quiz-progress').classList.remove('hidden');
 }
 
 function renderCategories() {
@@ -1091,6 +1140,9 @@ function startQaQuiz() {
 
 function startQuiz(catId, customList) {
   singleQuestionMode = false;
+  lockedSingleMode = false;
+  fromFbPreview = false;
+  restoreFullHeader();
   currentCatId = catId;
   if (customList) {
     quizList = shuffle(customList);
@@ -1161,13 +1213,14 @@ function renderQuestion() {
 
   const choicesEl = document.getElementById('choices');
   choicesEl.innerHTML = '';
-  options.forEach(opt => {
+  options.forEach((opt, i) => {
     const btn = document.createElement('button');
     btn.className = 'choice-btn';
+    const prefix = singleQuestionMode ? `${NUM_EMOJIS[i]} ` : '';
     if (gameMode === 'mm2th') {
-      btn.textContent = opt.th;
+      btn.textContent = prefix + opt.th;
     } else {
-      btn.innerHTML = `<span>${opt.pron}</span><span class="c-mm">${opt.mm}</span>`;
+      btn.innerHTML = `<span>${prefix}${opt.pron}</span><span class="c-mm">${opt.mm}</span>`;
     }
     btn.dataset.correct = opt === item ? '1' : '0';
     btn.onclick = () => selectAnswer(btn, opt === item, item);
@@ -1216,7 +1269,7 @@ function selectAnswer(btn, isCorrect, item) {
   document.getElementById('q-streak').textContent = `🔥 ${streak}`;
   const nextBtn = document.getElementById('btn-next');
   if (singleQuestionMode) {
-    nextBtn.textContent = '🎲 ลองเล่นข้ออื่นอีก 1 ข้อ ➔';
+    nextBtn.textContent = '🔄 ลองตอบข้อนี้อีกครั้ง';
   } else {
     nextBtn.textContent = idx + 1 < quizList.length ? 'ข้อถัดไป ➔' : 'ดูสรุปคะแนน 🏆';
   }
@@ -1225,8 +1278,7 @@ function selectAnswer(btn, isCorrect, item) {
 
 function nextQuestion() {
   if (singleQuestionMode) {
-    const nextId = Math.floor(Math.random() * VOCAB.length) + 1;
-    startSingleQuestion(nextId);
+    renderQuestion();
     return;
   }
   idx++;
@@ -1312,17 +1364,20 @@ function renderVocab() {
 }
 
 let singleQuestionMode = false;
+let lockedSingleMode = false;
+let fromFbPreview = false;
 let currentSingleId = null;
 let fbMode = 'th2mm';
 let fbFilterCat = 'qa100';
 let fbLimit = 25;
+const fbSeedMap = {};
 const fbChoiceCache = {};
 const NUM_EMOJIS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣'];
 const SITE_URL = 'https://burmesevocab-game.vercel.app/vocab';
 
 function seededShuffle(arr, seed) {
   const a = arr.slice();
-  let s = seed * 9301 + 49297;
+  let s = (seed * 9301 + 49297) % 233280;
   for (let i = a.length - 1; i > 0; i--) {
     s = (s * 9301 + 49297) % 233280;
     const j = Math.floor((s / 233280) * (i + 1));
@@ -1331,30 +1386,39 @@ function seededShuffle(arr, seed) {
   return a;
 }
 
-function getFbOptions(id, forceRandom) {
-  if (!forceRandom && fbChoiceCache[id]) return fbChoiceCache[id];
+function getFbOptions(id, forceNextSeed) {
+  if (forceNextSeed) {
+    fbSeedMap[id] = (fbSeedMap[id] || 0) + 1;
+    delete fbChoiceCache[id];
+  }
+  const seedOffset = fbSeedMap[id] || 0;
+  const cacheKey = `${id}_${seedOffset}`;
+  if (fbChoiceCache[cacheKey]) return fbChoiceCache[cacheKey];
   const item = VOCAB[id - 1];
   const sameCat = VOCAB.filter(v => v.cat === item.cat && v.th !== item.th);
   const otherCat = VOCAB.filter(v => v.cat !== item.cat && v.th !== item.th);
-  const pickFn = forceRandom ? shuffle : (a => seededShuffle(a, id * 17 + 3));
-  const distractors = pickFn(sameCat).slice(0, 3);
-  const extraPool = pickFn(otherCat);
+  const s1 = id * 17 + 3 + seedOffset * 97;
+  const distractors = seededShuffle(sameCat, s1).slice(0, 3);
+  const extraPool = seededShuffle(otherCat, s1 + 13);
   for (const ex of extraPool) {
     if (distractors.length >= 3) break;
     if (!distractors.includes(ex)) distractors.push(ex);
   }
-  const options = forceRandom ? shuffle([item, ...distractors]) : seededShuffle([item, ...distractors], id * 31 + 7);
+  const options = seededShuffle([item, ...distractors], id * 31 + 7 + seedOffset * 53);
   const correctIdx = options.indexOf(item);
-  fbChoiceCache[id] = { options, correctIdx };
-  return fbChoiceCache[id];
+  fbChoiceCache[cacheKey] = { options, correctIdx, seedOffset };
+  return fbChoiceCache[cacheKey];
+}
+
+function getSingleLink(id) {
+  const seedOffset = fbSeedMap[id] || 0;
+  return `${SITE_URL}?q=${id}&mode=${fbMode}&only=1${seedOffset ? '&s=' + seedOffset : ''}`;
 }
 
 function buildFbPostText(id) {
   const item = VOCAB[id - 1];
   const { options } = getFbOptions(id, false);
-  const includeLink = document.getElementById('fb-opt-link')?.checked ?? true;
   const includeTags = document.getElementById('fb-opt-tags')?.checked ?? true;
-  const link = `${SITE_URL}?q=${id}&mode=${fbMode}`;
 
   let lines = [];
   if (fbMode === 'th2mm') {
@@ -1385,17 +1449,22 @@ function buildFbPostText(id) {
 
   lines.push('');
   lines.push(`💬 พิมพ์ตอบ 1 / 2 / 3 / 4 ใต้โพสต์นี้เลยครับ! 👇`);
-  if (includeLink) {
-    lines.push(`🎯 กดเช็กเฉลยทันที (ข้อนี้ข้อเดียว):`);
-    lines.push(`👉 ${link}`);
-  } else {
-    lines.push(`🎯 ดูเฉลย + ตัวอย่างคำตอบในคอมเมนต์แรกได้เลยครับ!`);
-  }
+  lines.push(`🎯 กดลิงค์ตรวจคำตอบ + ดูเฉลยในคอมเมนต์แรกครับ!`);
   if (includeTags) {
     lines.push('');
     lines.push(`#เรียนภาษาพม่า #ภาษาพม่าวันละคำ #ภาษาพม่าสำหรับคนไทย #ทายคำศัพท์พม่า`);
   }
   return lines.join('\n');
+}
+
+function buildFbCommentLinkText(id) {
+  const link = getSingleLink(id);
+  return [
+    `🎯 กดตรวจคำตอบข้อที่ #${id} ที่นี่เลยครับ! 👇`,
+    `👉 ${link}`,
+    ``,
+    `(กดเลือกคำตอบแล้วระบบจะเฉลยถูก/ผิด + ตัวอย่างคำตอบให้ทันทีครับ ✨)`
+  ].join('\n');
 }
 
 function buildFbAnswerText(id) {
@@ -1459,11 +1528,15 @@ function fallbackCopy(text, successMsg) {
 }
 
 function copyFbPost(id) {
-  copyText(buildFbPostText(id), `✅ ก๊อปโพสต์ข้อ #${id} แล้ว! วางหน้าเฟสได้เลย`);
+  copyText(buildFbPostText(id), `✅ ก๊อปคำถามข้อ #${id} แล้ว! นำไปวางในโพสต์ได้เลย`);
+}
+
+function copyFbCommentLink(id) {
+  copyText(buildFbCommentLinkText(id), `🔗 ก๊อปคอมเมนต์ + ลิงค์ตรวจคำตอบข้อ #${id} แล้ว! วางในคอมเมนต์ได้เลย`);
 }
 
 function copyFbAnswer(id) {
-  copyText(buildFbAnswerText(id), `✅ ก๊อปเฉลยข้อ #${id} แล้ว! วางในคอมเมนต์ได้เลย`);
+  copyText(buildFbAnswerText(id), `✅ ก๊อปเฉลยแบบข้อความข้อ #${id} แล้ว!`);
 }
 
 function rerollFbCard(id) {
@@ -1545,6 +1618,7 @@ function renderFbList() {
   document.getElementById('fb-list').innerHTML = visible.map(({ id, item }) => {
     const { correctIdx } = getFbOptions(id, false);
     const preview = escapeHtml(buildFbPostText(id));
+    const commentPreview = escapeHtml(buildFbCommentLinkText(id));
     const ansSummary = fbMode === 'th2mm'
       ? `${item.mm} (${item.pron})`
       : `${item.th}${item.thMm ? ' (' + item.thMm + ')' : ''}`;
@@ -1557,12 +1631,19 @@ function renderFbList() {
           </div>
           <button class="fb-mini-btn" onclick="rerollFbCard(${id})">🎲 สุ่มตัวเลือก</button>
         </div>
+        <div class="fb-section-label">📝 ส่วนที่ 1: คำถาม (วางในโพสต์ — ไม่มีลิงค์)</div>
         <div class="fb-preview">${preview}</div>
-        <div class="fb-ans-strip">✅ เฉลย: ข้อ <b>${NUM_EMOJIS[correctIdx]}</b> — ${escapeHtml(ansSummary)}${item.ansTh ? '<br>💬 ตัวอย่างคำตอบ: ' + escapeHtml(item.ansTh) + ' (' + escapeHtml(item.ansPron) + ')' : ''}</div>
+        <div class="fb-actions" style="margin-bottom:4px;">
+          <button class="fb-act-post" onclick="copyFbPost(${id})">📋 ก๊อปคำถาม (วางโพสต์)</button>
+        </div>
+
+        <div class="fb-section-label comment-lbl">💬 ส่วนที่ 2: ลิงค์ตรวจคำตอบ (วางในคอมเมนต์ — เปิดเจอข้อนี้ข้อเดียว)</div>
+        <div class="fb-preview comment-box">${commentPreview}</div>
+        <div class="fb-ans-strip">✅ เฉลย (สำหรับแอดมิน): ข้อ <b>${NUM_EMOJIS[correctIdx]}</b> — ${escapeHtml(ansSummary)}${item.ansTh ? '<br>💬 ตัวอย่างคำตอบ: ' + escapeHtml(item.ansTh) + ' (' + escapeHtml(item.ansPron) + ')' : ''}</div>
         <div class="fb-actions">
-          <button class="fb-act-post" onclick="copyFbPost(${id})">📋 ก๊อปโพสต์ลงเฟส</button>
-          <button class="fb-act-ans" onclick="copyFbAnswer(${id})">✅ ก๊อปเฉลย (คอมเมนต์)</button>
-          <button class="fb-act-play" onclick="playSingleFromFb(${id})">▶️ ทดลองกดเล่นข้อนี้ (เหมือนตอนคนกดลิงค์จากเฟส)</button>
+          <button class="fb-act-link" onclick="copyFbCommentLink(${id})">🔗 ก๊อปคอมเมนต์ + ลิงค์ตรวจคำตอบ</button>
+          <button class="fb-act-ans" onclick="copyFbAnswer(${id})">📄 ก๊อปเฉลยแบบข้อความ</button>
+          <button class="fb-act-play" onclick="playSingleFromFb(${id})">▶️ ทดลองดูหน้าลิงค์ข้อนี้</button>
         </div>
       </div>
     `;
@@ -1580,13 +1661,15 @@ function renderFbList() {
 
 function playSingleFromFb(id) {
   setMode(fbMode);
-  startSingleQuestion(id);
+  fromFbPreview = true;
+  startSingleQuestion(id, false);
 }
 
-function startSingleQuestion(id) {
+function startSingleQuestion(id, lockOnly) {
   const num = parseInt(id, 10);
   if (!num || num < 1 || num > VOCAB.length) return;
   singleQuestionMode = true;
+  lockedSingleMode = !!lockOnly;
   currentSingleId = num;
   currentCatId = 'single';
   quizList = [VOCAB[num - 1]];
@@ -1594,19 +1677,38 @@ function startSingleQuestion(id) {
   idx = 0;
   score = 0;
   streak = 0;
+
+  document.getElementById('header-title').textContent = `🇲🇲 ทายคำภาษาพม่า (ข้อที่ #${num})`;
+  document.getElementById('header-sub').textContent = 'กดเลือกคำตอบด้านล่างเพื่อตรวจเฉลยทันที';
+  document.getElementById('btn-mode-toggle').classList.add('hidden');
+  document.getElementById('quiz-stats').classList.add('hidden');
+  document.getElementById('quiz-progress').classList.add('hidden');
+
+  const backBtn = document.getElementById('btn-quiz-home');
+  if (lockedSingleMode) {
+    backBtn.classList.add('hidden');
+  } else {
+    backBtn.classList.remove('hidden');
+    backBtn.textContent = fromFbPreview ? '⬅ กลับหน้าสร้างโพสต์' : '⬅ หน้าแรก';
+  }
+
   showScreen('screen-quiz');
   renderQuestion();
-  document.getElementById('q-counter').textContent = `ข้อที่ #${num}`;
 }
 
 function checkUrlParams() {
   const params = new URLSearchParams(window.location.search);
   const q = params.get('q');
   const m = params.get('mode');
+  const s = parseInt(params.get('s') || '0', 10);
   if (m === 'th2mm' || m === 'mm2th') setMode(m);
   if (q) {
+    const qNum = parseInt(q, 10);
+    if (s > 0 && qNum >= 1 && qNum <= VOCAB.length) {
+      fbSeedMap[qNum] = s;
+    }
     if (!m) setMode('th2mm');
-    startSingleQuestion(q);
+    startSingleQuestion(qNum, true);
   }
 }
 
