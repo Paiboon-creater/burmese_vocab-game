@@ -627,6 +627,39 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+  #fireworks-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 8500;
+  }
+  .perfect-badge {
+    display: inline-block;
+    margin: 6px 0 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 800;
+    box-shadow: 0 0 22px rgba(245, 158, 11, 0.55);
+    animation: popPulse 1.1s ease-in-out infinite alternate;
+  }
+  .trophy-perfect {
+    display: inline-block;
+    filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.85));
+    animation: trophyBounce 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes popPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+  }
+  @keyframes trophyBounce {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(-8px) scale(1.1); }
+  }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -696,9 +729,11 @@
   <div id="screen-result" class="hidden">
     <div class="card result-score">
       <div id="res-emoji" style="font-size:3rem;">🏆</div>
+      <div id="res-perfect-badge" class="perfect-badge hidden">🎆 PERFECT 100%! เก่งมากครับ! 🎆</div>
       <h2 id="res-title" style="margin:6px 0 4px;">เก่งมากครับ!</h2>
       <div class="result-big" id="res-score">0 / 0</div>
       <p id="res-sub" style="color:#cbd5e1;margin:0 0 14px;"></p>
+      <button class="btn-primary hidden" id="btn-celebrate-again" onclick="launchFireworks(6000, 14); playVictoryFanfare();">🎆 จุดพลุฉลองอีกรอบ!</button>
       <button class="btn-primary hidden" id="btn-retry-wrong" onclick="retryWrong()">🔁 ฝึกซ้ำเฉพาะข้อที่ตอบผิด</button>
       <button class="btn-teal" onclick="replayCurrent()">🔄 เล่นหมวดนี้อีกครั้ง</button>
       <button class="btn-sm" style="width:100%;margin-top:8px;padding:11px;" onclick="goHome()">🏠 กลับหน้าเลือกหมวด</button>
@@ -773,6 +808,7 @@
     </div>
   </div>
 </div>
+<canvas id="fireworks-canvas" class="hidden"></canvas>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1174,6 +1210,9 @@ function setMode(m) {
 }
 
 function showScreen(id) {
+  if (id !== 'screen-result' && id !== 'screen-quiz') {
+    stopFireworks();
+  }
   ['screen-home', 'screen-quiz', 'screen-result', 'screen-vocab', 'screen-fb'].forEach(s => {
     document.getElementById(s).classList.toggle('hidden', s !== id);
   });
@@ -1370,6 +1409,9 @@ function selectAnswer(btn, isCorrect, item) {
     playTone(true);
     fb.className = 'feedback ok';
     fb.innerHTML = `✅ <b>ถูกต้อง!</b> ${item.th} = <b>${item.pron}</b> <span class="fb-mm">(${item.mm})</span>${thMmLine}${item.note ? '<br>💡 ' + item.note : ''}${ansHtml}`;
+    if (singleQuestionMode) {
+      launchFireworks(2600, 5);
+    }
   } else {
     streak = 0;
     btn.classList.add('wrong');
@@ -1406,11 +1448,17 @@ function nextQuestion() {
 function showResult() {
   const total = quizList.length;
   const pct = Math.round((score / total) * 100);
+  const isPerfect = total > 0 && score === total;
   document.getElementById('res-score').textContent = `${score} / ${total}`;
   let emoji = '🏆', title = 'สุดยอดมากครับ!';
-  if (pct < 50) { emoji = '💪'; title = 'สู้ๆ นะครับ ลองทบทวนอีกครั้ง!'; }
+  if (isPerfect) { emoji = '🏆'; title = 'เต็ม 100%! สุดยอดมากครับ!'; }
+  else if (pct < 50) { emoji = '💪'; title = 'สู้ๆ นะครับ ลองทบทวนอีกครั้ง!'; }
   else if (pct < 80) { emoji = '👏'; title = 'เก่งมากครับ! ใกล้เต็มแล้ว'; }
-  document.getElementById('res-emoji').textContent = emoji;
+  const emojiEl = document.getElementById('res-emoji');
+  emojiEl.textContent = emoji;
+  emojiEl.classList.toggle('trophy-perfect', isPerfect);
+  document.getElementById('res-perfect-badge').classList.toggle('hidden', !isPerfect);
+  document.getElementById('btn-celebrate-again').classList.toggle('hidden', !isPerfect);
   document.getElementById('res-title').textContent = title;
   document.getElementById('res-sub').textContent = `ทำได้ ${pct}% (ตอบผิด ${wrongList.length} ข้อ)`;
 
@@ -1422,6 +1470,207 @@ function showResult() {
     retryBtn.classList.add('hidden');
   }
   showScreen('screen-result');
+  if (isPerfect) {
+    playVictoryFanfare();
+    launchFireworks(7000, 16);
+  }
+}
+
+// ===== FIREWORKS CELEBRATION ENGINE =====
+let fwAnimId = null;
+let fwSpawnTimers = [];
+let fwRockets = [];
+let fwParticles = [];
+let fwActiveUntil = 0;
+
+const FW_COLORS = ['#fbbf24', '#f472b6', '#38bdf8', '#34d399', '#a78bfa', '#fb7185', '#fde047', '#ffffff'];
+
+function playVictoryFanfare() {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+    notes.forEach((freq, i) => {
+      const t = audioCtx.currentTime + i * 0.11;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.16, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + (i === notes.length - 1 ? 0.65 : 0.25));
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.7);
+    });
+  } catch (e) {}
+}
+
+function playFireworkPop() {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const bufferSize = audioCtx.sampleRate * 0.12;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 900 + Math.random() * 700;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start();
+  } catch (e) {}
+}
+
+function spawnRocket(W, H) {
+  const x = W * (0.15 + Math.random() * 0.7);
+  const targetY = H * (0.14 + Math.random() * 0.36);
+  const color = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+  fwRockets.push({
+    x,
+    y: H + 10,
+    vx: (Math.random() - 0.5) * 2.4,
+    vy: -(11 + Math.random() * 4.5),
+    targetY,
+    color,
+    trail: []
+  });
+}
+
+function explodeRocket(r) {
+  playFireworkPop();
+  const count = 42 + Math.floor(Math.random() * 24);
+  const color2 = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+    const speed = 2.2 + Math.random() * 5.8;
+    fwParticles.push({
+      x: r.x,
+      y: r.y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      alpha: 1,
+      decay: 0.013 + Math.random() * 0.012,
+      size: 2.2 + Math.random() * 2.4,
+      color: i % 3 === 0 ? color2 : r.color
+    });
+  }
+}
+
+function stopFireworks() {
+  fwSpawnTimers.forEach(t => clearTimeout(t));
+  fwSpawnTimers = [];
+  if (fwAnimId) {
+    cancelAnimationFrame(fwAnimId);
+    fwAnimId = null;
+  }
+  fwRockets = [];
+  fwParticles = [];
+  const canvas = document.getElementById('fireworks-canvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.classList.add('hidden');
+  }
+}
+
+function launchFireworks(durationMs = 6500, totalRockets = 14) {
+  stopFireworks();
+  const canvas = document.getElementById('fireworks-canvas');
+  if (!canvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  canvas.classList.remove('hidden');
+
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  fwActiveUntil = Date.now() + durationMs;
+  for (let i = 0; i < totalRockets; i++) {
+    const delay = i < 3 ? i * 160 : 450 + Math.random() * (durationMs - 1400);
+    fwSpawnTimers.push(setTimeout(() => spawnRocket(W, H), Math.max(0, delay)));
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Update & draw rockets
+    for (let i = fwRockets.length - 1; i >= 0; i--) {
+      const r = fwRockets[i];
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 7) r.trail.shift();
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.14;
+
+      // Draw rocket trail
+      ctx.beginPath();
+      for (let j = 0; j < r.trail.length; j++) {
+        const pt = r.trail[j];
+        if (j === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      if (r.y <= r.targetY || r.vy >= -1.5) {
+        explodeRocket(r);
+        fwRockets.splice(i, 1);
+      }
+    }
+
+    // Update & draw particles
+    for (let i = fwParticles.length - 1; i >= 0; i--) {
+      const p = fwParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.982;
+      p.vy = p.vy * 0.982 + 0.085;
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        fwParticles.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (Date.now() < fwActiveUntil || fwRockets.length > 0 || fwParticles.length > 0) {
+      fwAnimId = requestAnimationFrame(frame);
+    } else {
+      stopFireworks();
+    }
+  }
+
+  fwAnimId = requestAnimationFrame(frame);
 }
 
 function openVocab() {
