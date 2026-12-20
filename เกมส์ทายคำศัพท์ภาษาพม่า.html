@@ -1203,13 +1203,13 @@
       <div class="card">
         <div class="section-title">1. เลือกโหมดการเล่น</div>
         <div class="mode-grid">
-          <button class="mode-btn active" id="mode-mm2th" onclick="setMode('mm2th')">
-            <span class="m-title">พม่า ➔ ไทย</span>
-            <span class="m-sub">เห็นคำอ่านพม่า ทายความหมายไทย</span>
-          </button>
-          <button class="mode-btn" id="mode-th2mm" onclick="setMode('th2mm')">
+          <button class="mode-btn active" id="mode-th2mm" onclick="setMode('th2mm')">
             <span class="m-title">ไทย ➔ พม่า</span>
             <span class="m-sub">เห็นไทย + คำอ่านพม่า ทายภาษาพม่า</span>
+          </button>
+          <button class="mode-btn" id="mode-mm2th" onclick="setMode('mm2th')">
+            <span class="m-title">พม่า ➔ ไทย</span>
+            <span class="m-sub">เห็นคำอ่านพม่า ทายความหมายไทย</span>
           </button>
         </div>
         <div class="section-title" style="font-size:0.9rem;margin-bottom:7px;">จำนวนข้อต่อรอบ (สั้นกระชับ พอดีลงสตอรี่)
@@ -1235,7 +1235,7 @@
       <div class="topbar" id="quiz-topbar">
         <button class="btn-sm" id="btn-quiz-home" onclick="handleQuizBack()">⬅ หน้าแรก</button>
         <div style="display:flex;gap:6px;margin-left:auto;">
-          <button class="btn-sm" id="btn-mode-toggle" onclick="toggleQuizMode()">🔄 พม่า ➔ ไทย</button>
+          <button class="btn-sm" id="btn-mode-toggle" onclick="toggleQuizMode()">🔄 ไทย ➔ พม่า</button>
           <button class="btn-sm" id="btn-sound" onclick="toggleSound()">🔊 เสียง</button>
         </div>
       </div>
@@ -1724,7 +1724,7 @@
 
     const QA_CATS = ['q_who', 'q_what', 'q_where', 'q_howmuch', 'q_how', 'q_why', 'q_withwho'];
 
-    let gameMode = 'mm2th';
+    let gameMode = 'th2mm';
     let soundOn = true;
     let audioCtx = null;
     let currentCatId = 'all';
@@ -1981,7 +1981,7 @@
 
       document.getElementById('header-title').textContent = `🇲🇲 ${catName}`;
       document.getElementById('header-sub').textContent = `ทดสอบ ${quizList.length} ข้อ • ตอบครบเต็ม 100% มีพลุฉลองเต็มจอ 🎆`;
-      document.getElementById('btn-mode-toggle').classList.add('hidden');
+      document.getElementById('btn-mode-toggle').classList.remove('hidden');
       document.getElementById('btn-quiz-home').classList.add('hidden');
       document.getElementById('quiz-stats').classList.remove('hidden');
       document.getElementById('quiz-progress').classList.remove('hidden');
@@ -2134,9 +2134,9 @@
         btn.className = 'choice-btn';
         const prefix = isPostMatchedQuestion ? `${NUM_EMOJIS[i]} ` : '';
         if (gameMode === 'mm2th') {
-          btn.textContent = prefix + opt.th;
+          btn.innerHTML = `<span style="display:block;color:#ffffff;">${prefix}${opt.th}</span>${opt.thMm ? `<span class="c-mm" style="color:var(--gold-light);margin-top:2px;">${opt.thMm}</span>` : ''}`;
         } else {
-          btn.innerHTML = `<span>${prefix}${opt.pron}</span><span class="c-mm">${opt.mm}</span>`;
+          btn.innerHTML = `<span class="c-mm" style="margin-top:0;color:#ffffff;">${prefix}${opt.mm}</span><span style="display:block;color:var(--gold-light);margin-top:2px;">${opt.pron}</span>`;
         }
         btn.dataset.correct = opt === item ? '1' : '0';
         btn.onclick = () => selectAnswer(btn, opt === item, item);
@@ -3004,7 +3004,7 @@
       idx = 0;
       score = 0;
       streak = 0;
-      document.getElementById('btn-mode-toggle').classList.add('hidden');
+      document.getElementById('btn-mode-toggle').classList.remove('hidden');
 
       const backBtn = document.getElementById('btn-quiz-home');
       if (lockedSingleMode) {
@@ -3034,9 +3034,8 @@
         return;
       }
 
-      if (m === 'th2mm' || m === 'mm2th') setMode(m);
       if (cat) {
-        if (!m) setMode('th2mm');
+        setMode('th2mm');
         const playCount = n >= 1 && n <= 20 ? n : 5;
         startLockedCategoryQuiz(cat, setNum, playCount);
         return;
@@ -3046,10 +3045,12 @@
         if (s > 0 && qNum >= 1 && qNum <= VOCAB.length) {
           fbSeedMap[qNum] = s;
         }
-        if (!m) setMode('th2mm');
+        setMode('th2mm');
         const playCount = n >= 2 && n <= 20 ? n : (only === '1' ? 1 : 5);
         startSingleQuestion(qNum, true, playCount);
+        return;
       }
+      if (m === 'th2mm' || m === 'mm2th') setMode(m);
     }
 
     // ===== HD QUIZ IMAGE GENERATOR (1080x1350) =====
