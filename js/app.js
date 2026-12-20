@@ -393,6 +393,7 @@
     const p = state.player;
     const soundOn = window.SoundFX.isEnabled();
     const bgmOn = window.SoundFX.isBgmEnabled();
+    const bgmInfo = window.SoundFX.getBgmTrackInfo ? window.SoundFX.getBgmTrackInfo() : { index: 1, total: 5, name: "" };
     return `
       <header class="top-bar">
         <button class="brand-btn" data-action="go-home" type="button">
@@ -416,9 +417,10 @@
               : ""
           }
 
-          <button class="btn btn-sm ${bgmOn ? "btn-pink" : ""}" data-action="toggle-bgm" type="button" title="เปิด/ปิดเพลงดนตรีประกอบคลอเบาๆ">
-            ${bgmOn ? "🎵 เพลงเปิด" : "🎵 ปิดเพลง"}
+          <button class="btn btn-sm ${bgmOn ? "btn-pink" : ""}" data-action="toggle-bgm" type="button" title="เปิด/ปิดเพลงดนตรีประกอบ (${escapeHtml(bgmInfo.name)})">
+            ${bgmOn ? `🎵 เพลง ${bgmInfo.index}/${bgmInfo.total}` : "🎵 ปิดเพลง"}
           </button>
+          ${bgmOn ? `<button class="btn btn-sm btn-sky" data-action="next-bgm" type="button" title="เปลี่ยนเพลงถัดไป (สุ่ม 5 เพลงไม่ซ้ำ)">⏭️</button>` : ""}
 
           <button class="btn btn-sm ${soundOn ? "btn-yellow" : ""}" data-action="toggle-sound" type="button" title="เปิด/ปิดเสียงเอฟเฟกต์">
             ${soundOn ? "🔊 เอฟเฟกต์" : "🔇 ปิดเสียง"}
@@ -1361,6 +1363,9 @@
       render();
     } else if (action === "toggle-bgm") {
       window.SoundFX.toggleBgm();
+      render();
+    } else if (action === "next-bgm") {
+      if (window.SoundFX.nextBgmTrack) window.SoundFX.nextBgmTrack();
       render();
     } else if (action === "pick-welcome-avatar") {
       state.welcomeAvatar = btn.getAttribute("data-avatar") || "🐘";
