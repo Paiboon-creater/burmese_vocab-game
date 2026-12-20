@@ -1185,6 +1185,23 @@
       transform: scale(0.98);
     }
 
+    .btn-mm {
+      display: block;
+      font-family: 'Noto Sans Myanmar', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    .res-mm {
+      font-family: 'Noto Sans Myanmar', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      margin-top: 3px;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -1279,17 +1296,19 @@
     <div id="screen-result" class="hidden">
       <div class="card result-score">
         <div id="res-emoji" style="font-size:3rem;">🏆</div>
-        <div id="res-perfect-badge" class="perfect-badge hidden">🎆 PERFECT 100%! เก่งมากครับ! 🎆</div>
-        <h2 id="res-title" style="margin:6px 0 4px;">เก่งมากครับ!</h2>
+        <div id="res-perfect-badge" class="perfect-badge hidden">✨ PERFECT 100% • เก่งมากครับ • အရမ်းတော်ပါတယ် ✨</div>
+        <h2 id="res-title" style="margin:6px 0 2px;">เก่งมากครับ!</h2>
+        <div id="res-title-mm" class="res-mm"></div>
         <div class="result-big" id="res-score">0 / 0</div>
-        <p id="res-sub" style="color:#cbd5e1;margin:0 0 14px;"></p>
-        <button class="btn-primary hidden" id="btn-celebrate-again"
-          onclick="launchFireworks(6000, 14); playVictoryFanfare();">🎆 จุดพลุฉลองอีกรอบ!</button>
+        <p id="res-sub" style="color:#cbd5e1;margin:0 0 14px;line-height:1.6;"></p>
         <button class="btn-primary hidden" id="btn-retry-wrong" onclick="retryWrong()">🔁
           ฝึกซ้ำเฉพาะข้อที่ตอบผิด</button>
         <button class="btn-teal hidden" id="btn-next-set" onclick="playNextSet()">➡️ เล่นชุดถัดไป</button>
         <button class="btn-teal" id="btn-replay-current" onclick="replayCurrent()">🔄 เล่นชุดนี้อีกครั้ง</button>
-        <a class="btn-fb-join hidden" id="btn-result-fb-group" href="https://www.facebook.com/share/g/1FkEMaUR8n/" target="_blank" rel="noopener noreferrer">📘 กลับไปคอมเมนต์คะแนนในกลุ่ม "ฝึกภาษาพม่า–ไทย ใช้พูดจริงทุกวัน"</a>
+        <a class="btn-fb-join hidden" id="btn-result-fb-group" href="https://www.facebook.com/share/g/1FkEMaUR8n/" target="_blank" rel="noopener noreferrer">
+          📘 กลับไปคอมเมนต์คะแนนในกลุ่ม "ฝึกภาษาพม่า–ไทย ใช้พูดจริงทุกวัน"
+          <span class="btn-mm">မြန်မာ–ထိုင်း စကားပြော Group မှာ ရမှတ် Comment ရေးရန်</span>
+        </a>
         <button class="btn-sm" id="btn-result-home" style="width:100%;margin-top:8px;padding:11px;"
           onclick="goHome()">🏠 กลับหน้าเลือกหมวด</button>
       </div>
@@ -1979,8 +1998,8 @@
         currentSetLabel = `ชุด ${quizList.length} ข้อ`;
       }
 
-      document.getElementById('header-title').textContent = `🇲🇲 ${catName}`;
-      document.getElementById('header-sub').textContent = `ทดสอบ ${quizList.length} ข้อ • ตอบครบเต็ม 100% มีพลุฉลองเต็มจอ 🎆`;
+      document.getElementById('header-title').innerHTML = `🇲🇲 ${catName} <span style="font-family:'Noto Sans Myanmar',sans-serif;display:block;font-size:0.95rem;color:#e2e8f0;margin-top:2px;">မြန်မာ–ထိုင်း စကားလုံး ခန့်မှန်းဂိမ်း</span>`;
+      document.getElementById('header-sub').innerHTML = `ทดสอบ ${quizList.length} ข้อ • <span style="font-family:'Noto Sans Myanmar',sans-serif;">မေးခွန်း ${quizList.length} ပုဒ် စမ်းသပ်ဖြေဆိုပါ</span>`;
       document.getElementById('btn-mode-toggle').classList.remove('hidden');
       document.getElementById('btn-quiz-home').classList.add('hidden');
       document.getElementById('quiz-stats').classList.remove('hidden');
@@ -2306,18 +2325,19 @@
       const pct = Math.round((score / total) * 100);
       const isPerfect = total > 0 && score === total;
       document.getElementById('res-score').textContent = `${score} / ${total}`;
-      let emoji = '🏆', title = 'สุดยอดมากครับ!';
-      if (isPerfect) { emoji = '🏆'; title = 'เต็ม 100%! สุดยอดมากครับ!'; }
-      else if (pct < 50) { emoji = '💪'; title = 'สู้ๆ นะครับ ลองทบทวนอีกครั้ง!'; }
-      else if (pct < 80) { emoji = '👏'; title = 'เก่งมากครับ! ใกล้เต็มแล้ว'; }
+      let emoji = '🏆', title = 'สุดยอดมากครับ!', titleMm = 'အရမ်းတော်ပါတယ်!';
+      if (isPerfect) { emoji = '🏆'; title = 'เต็ม 100%! สุดยอดมากครับ!'; titleMm = '၁၀၀% အပြည့်! အရမ်းတော်ပါတယ်!'; }
+      else if (pct < 50) { emoji = '💪'; title = 'สู้ๆ นะครับ ลองทบทวนอีกครั้ง!'; titleMm = 'အားတင်းထားပါ! ထပ်ကြိုးစားကြည့်ပါ!'; }
+      else if (pct < 80) { emoji = '👏'; title = 'เก่งมากครับ! ใกล้เต็มแล้ว'; titleMm = 'တော်ပါတယ်! ပြည့်ခါနီးပြီ!'; }
       const emojiEl = document.getElementById('res-emoji');
       emojiEl.textContent = emoji;
       emojiEl.classList.toggle('trophy-perfect', isPerfect);
       document.getElementById('res-perfect-badge').classList.toggle('hidden', !isPerfect);
-      document.getElementById('btn-celebrate-again').classList.toggle('hidden', !isPerfect);
       document.getElementById('res-title').textContent = title;
-      const setSubPrefix = currentSetLabel ? `${getCatName(currentCatId)} · ${currentSetLabel} — ` : '';
-      document.getElementById('res-sub').textContent = `${setSubPrefix}ทำได้ ${pct}% (ตอบผิด ${wrongList.length} ข้อ)`;
+      document.getElementById('res-title-mm').textContent = titleMm;
+      const catLabel = getCatName(currentCatId);
+      const setSubPrefix = currentSetLabel ? (catLabel ? `${catLabel} · ${currentSetLabel} — ` : `${currentSetLabel} — `) : '';
+      document.getElementById('res-sub').innerHTML = `${setSubPrefix}ทำได้ ${pct}% (ตอบผิด ${wrongList.length} ข้อ)<br><span style="font-family:'Noto Sans Myanmar',sans-serif;color:#94a3b8;">ရမှတ် ${pct}% (အမှား ${wrongList.length} ပုဒ်)</span>`;
 
       if (isPerfect && currentSetIndex !== null && quizRoundSize) {
         markSetCompleted(currentCatId, quizRoundSize, currentSetIndex);
@@ -2326,7 +2346,7 @@
 
       const retryBtn = document.getElementById('btn-retry-wrong');
       if (wrongList.length > 0) {
-        retryBtn.textContent = `🔁 ฝึกซ้ำเฉพาะข้อที่ตอบผิด (${wrongList.length} ข้อ)`;
+        retryBtn.innerHTML = `🔁 ฝึกซ้ำเฉพาะข้อที่ตอบผิด (${wrongList.length} ข้อ)<span class="btn-mm">မှားတဲ့မေးခွန်း (${wrongList.length} ပုဒ်) ထပ်လေ့ကျင့်မည်</span>`;
         retryBtn.classList.remove('hidden');
       } else {
         retryBtn.classList.add('hidden');
@@ -2338,7 +2358,9 @@
       const resFbGroupBtn = document.getElementById('btn-result-fb-group');
       if (resHomeBtn) {
         resHomeBtn.classList.toggle('hidden', lockedSingleMode);
-        resHomeBtn.textContent = fromFbPreview ? '⬅ กลับหน้าสร้างโพสต์' : '🏠 กลับหน้าเลือกหมวด';
+        resHomeBtn.innerHTML = fromFbPreview
+          ? '⬅ กลับหน้าสร้างโพสต์'
+          : '🏠 กลับหน้าเลือกหมวด<span class="btn-mm" style="color:#94a3b8;">မူလစာမျက်နှာသို့ ပြန်သွားမည်</span>';
         resHomeBtn.onclick = fromFbPreview ? handleQuizBack : goHome;
       }
       if (resFbGroupBtn) {
@@ -2346,21 +2368,23 @@
       }
       if (currentCatId === 'fb_link' || currentCatId === 'cat_link') {
         nextSetBtn.classList.add('hidden');
-        replayBtn.textContent = `🔄 เล่นชุด ${quizList.length} ข้อนี้อีกครั้ง`;
+        replayBtn.innerHTML = `🔄 เล่นชุด ${quizList.length} ข้อนี้อีกครั้ง<span class="btn-mm">ဤ ${quizList.length} ပုဒ်ကို ထပ်ကစားမည်</span>`;
       } else if (currentSetIndex !== null && quizRoundSize) {
         const catCount = VOCAB.filter(v => v.cat === currentCatId).length;
         const nextStart = (currentSetIndex + 1) * quizRoundSize;
         if (nextStart < catCount) {
           const nextEnd = Math.min(nextStart + quizRoundSize, catCount);
-          nextSetBtn.textContent = `➡️ เล่นชุดที่ ${currentSetIndex + 2} ต่อเลย (ข้อ ${nextStart + 1}–${nextEnd})`;
+          nextSetBtn.innerHTML = `➡️ เล่นชุดที่ ${currentSetIndex + 2} ต่อเลย (ข้อ ${nextStart + 1}–${nextEnd})<span class="btn-mm">နောက်အစု ${currentSetIndex + 2} ဆက်ကစားမည်</span>`;
           nextSetBtn.classList.remove('hidden');
         } else {
           nextSetBtn.classList.add('hidden');
         }
-        replayBtn.textContent = `🔄 เล่นชุดที่ ${currentSetIndex + 1} อีกครั้ง`;
+        replayBtn.innerHTML = `🔄 เล่นชุดที่ ${currentSetIndex + 1} อีกครั้ง<span class="btn-mm">အစု ${currentSetIndex + 1} ကို ထပ်ကစားမည်</span>`;
       } else {
         nextSetBtn.classList.add('hidden');
-        replayBtn.textContent = quizRoundSize ? `➡️ เล่นชุดถัดไปอีก ${quizRoundSize} ข้อ` : '🔄 เล่นหมวดนี้อีกครั้ง';
+        replayBtn.innerHTML = quizRoundSize
+          ? `➡️ เล่นชุดถัดไปอีก ${quizRoundSize} ข้อ<span class="btn-mm">နောက်ထပ် ${quizRoundSize} ပုဒ် ဆက်ကစားမည်</span>`
+          : '🔄 เล่นหมวดนี้อีกครั้ง<span class="btn-mm">ထပ်မံကစားမည်</span>';
       }
       showScreen('screen-result');
       if (isPerfect) {
@@ -2750,7 +2774,7 @@
           `🎯 กดตรวจคำตอบข้อที่ #${id} + ลองเล่นต่อให้ครบ 5 ข้อที่นี่เลยครับ! 👇`,
           `👉 ${link}`,
           ``,
-          `(ตอบครบ 5/5 มีพลุฉลองเต็มจอด้วยนะครับ 🎆✨)`
+          `(ฝึกพูดไทย–พม่า ฟรี! มีคำอ่านครบทั้ง 2 ภาษา ✨)`
         ].join('\n');
       }
       return [
@@ -2987,8 +3011,8 @@
         }
         quizList = [firstItem, ...extras];
         currentSetLabel = `ชุดพิเศษ ${playN} ข้อ`;
-        document.getElementById('header-title').textContent = `🇲🇲 ทายคำภาษาพม่า (ชุด ${playN} ข้อ • ข้อ #${num})`;
-        document.getElementById('header-sub').textContent = `ตรวจคำตอบข้อ #${num} แล้วเล่นต่อให้ครบ ${playN} ข้อ (เต็ม 100% พลุแตก 🎆)`;
+        document.getElementById('header-title').innerHTML = `🇲🇲 ทายคำภาษาพม่า–ไทย (ชุด ${playN} ข้อ • ข้อ #${num})<span style="font-family:'Noto Sans Myanmar',sans-serif;display:block;font-size:0.95rem;color:#e2e8f0;margin-top:2px;">မြန်မာ–ထိုင်း စကားလုံး ခန့်မှန်းဂိမ်း (${playN} ပုဒ်)</span>`;
+        document.getElementById('header-sub').innerHTML = `ตรวจคำตอบข้อ #${num} แล้วเล่นต่อให้ครบ ${playN} ข้อ • <span style="font-family:'Noto Sans Myanmar',sans-serif;">အဖြေစစ်ပြီး ${playN} ပုဒ်ပြည့်အောင် ဆက်ကစားပါ</span>`;
         document.getElementById('quiz-stats').classList.remove('hidden');
         document.getElementById('quiz-progress').classList.remove('hidden');
       } else {
