@@ -254,6 +254,71 @@
       color: var(--gold-light);
     }
 
+    .set-group {
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(15, 23, 42, 0.78);
+      overflow: hidden;
+      transition: 0.12s;
+    }
+
+    .set-group:hover {
+      border-color: var(--gold);
+    }
+
+    .set-group.done {
+      border-color: rgba(34, 197, 94, 0.65);
+      background: rgba(34, 197, 94, 0.16);
+    }
+
+    .set-group.rand-group {
+      border-color: rgba(245, 158, 11, 0.48);
+    }
+
+    .set-group .set-play {
+      padding: 5px 9px 5px 11px;
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .set-group.done .set-play {
+      color: #86efac;
+    }
+
+    .set-group.rand-group .set-play {
+      color: var(--gold-light);
+    }
+
+    .set-group .set-copy {
+      padding: 5px 9px 5px 8px;
+      border: none;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(139, 92, 246, 0.22);
+      color: #ddd6fe;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+
+    .set-group .set-copy:hover {
+      background: rgba(139, 92, 246, 0.45);
+      color: #ffffff;
+    }
+
+    .set-group .set-play:active,
+    .set-group .set-copy:active {
+      transform: scale(0.95);
+    }
+
     .badge {
       background: rgba(0, 0, 0, 0.28);
       padding: 4px 10px;
@@ -2302,11 +2367,11 @@
           for (let s = 0; s < numSets; s++) {
             const startNum = s * quizRoundSize + 1;
             const endNum = Math.min((s + 1) * quizRoundSize, count);
+            const rangeLbl = `${startNum}-${endNum}`;
             const isDone = !!completed[`${c.id}_s${quizRoundSize}_b${s}`];
-            chipsHtml += `<button class="set-chip ${isDone ? 'done' : ''}" onclick="startSetQuiz('${c.id}', ${s})">${isDone ? '✅ ' : ''}ชุด ${s + 1} (${startNum}-${endNum})</button>`;
+            chipsHtml += `<span class="set-group ${isDone ? 'done' : ''}"><button class="set-play" onclick="startSetQuiz('${c.id}', ${s})">${isDone ? '✅ ' : ''}ชุด ${s + 1} (${rangeLbl})</button><button class="set-copy" onclick="copyCatLockedLink('${c.id}', ${s + 1}, '${rangeLbl}')" title="ก๊อปลิงค์ชุด ${s + 1} (ข้อ ${rangeLbl})">🔗</button></span>`;
           }
-          chipsHtml += `<button class="set-chip rand-chip" onclick="startQuiz('${c.id}')">🎲 สุ่ม ${quizRoundSize} ข้อ</button>`;
-          chipsHtml += `<button class="set-chip" style="border-color:rgba(167,139,250,0.55);color:#c4b5fd;" onclick="copyCatLockedLink('${c.id}')">🔗 ก๊อปลิงค์ (${quizRoundSize} ข้อ)</button>`;
+          chipsHtml += `<span class="set-group rand-group"><button class="set-play" onclick="startQuiz('${c.id}')">🎲 สุ่ม ${quizRoundSize} ข้อ</button><button class="set-copy" onclick="copyCatLockedLink('${c.id}', 0, 'สุ่ม ${quizRoundSize} ข้อ')" title="ก๊อปลิงค์สุ่ม ${quizRoundSize} ข้อ">🔗</button></span>`;
           html += `
         <div class="cat-card">
           <div class="cat-card-head" onclick="startSetQuiz('${c.id}', 0)">
@@ -2320,25 +2385,35 @@
         </div>
       `;
         } else {
+          const rangeLbl = `1-${count}`;
           html += `
-        <button class="cat-btn" onclick="startQuiz('${c.id}')">
-          <div>
-            <div class="cat-name">${c.name}</div>
-            <div class="cat-sub">${c.desc}</div>
+        <div class="cat-card">
+          <div class="cat-card-head" onclick="startQuiz('${c.id}')">
+            <div>
+              <div class="cat-name">${c.name}</div>
+              <div class="cat-sub">${c.desc}</div>
+            </div>
+            <span class="badge">${count} ข้อ</span>
           </div>
-          <span class="badge">${count} ข้อ</span>
-        </button>
+          <div class="set-chips">
+            <span class="set-group"><button class="set-play" onclick="startQuiz('${c.id}')">▶️ เล่นครบ (${rangeLbl})</button><button class="set-copy" onclick="copyCatLockedLink('${c.id}', 1, '${rangeLbl}', ${count})" title="ก๊อปลิงค์ทั้งหมด (ข้อ ${rangeLbl})">🔗 ก๊อปลิงค์</button></span>
+          </div>
+        </div>
       `;
         }
       });
       el.innerHTML = html;
     }
 
-    function copyCatLockedLink(catId) {
-      const n = quizRoundSize || 5;
-      const link = `${SITE_URL}?cat=${encodeURIComponent(catId)}&n=${n}&mode=${gameMode}`;
+    function copyCatLockedLink(catId, setNum, rangeLabel, customCount) {
+      const n = customCount || quizRoundSize || 5;
+      const setParam = setNum && setNum >= 1 ? `&set=${setNum}` : '';
+      const link = `${SITE_URL}?cat=${encodeURIComponent(catId)}${setParam}&n=${n}&mode=${gameMode}`;
       const catName = getCatName(catId);
-      copyText(link, `🔗 ก๊อปลิงค์ "${catName}" (${n} ข้อ) แล้ว! วางในคอมเมนต์ได้เลย`);
+      const labelText = setNum && setNum >= 1
+        ? `ชุด ${setNum} (ข้อ ${rangeLabel})`
+        : `สุ่ม ${n} ข้อ`;
+      copyText(link, `🔗 ก๊อปลิงค์ "${catName} · ${labelText}" แล้ว! วางในกลุ่ม/คอมเมนต์ได้เลย`);
     }
 
     function startLockedCategoryQuiz(catId, setNum, count) {
@@ -2359,11 +2434,15 @@
         const start = (setNum - 1) * currentLinkCount;
         const end = Math.min(start + currentLinkCount, catPool.length);
         quizList = catPool.slice(start, end);
-        if (!quizList.length) quizList = catPool.slice(0, currentLinkCount);
-        currentSetLabel = `ชุดที่ ${setNum} (${quizList.length} ข้อ)`;
+        if (!quizList.length) {
+          quizList = catPool.slice(0, currentLinkCount);
+          currentSetLabel = `ชุดที่ 1 (ข้อ 1–${quizList.length})`;
+        } else {
+          currentSetLabel = `ชุดที่ ${setNum} (ข้อ ${start + 1}–${end})`;
+        }
       } else {
         quizList = shuffle(catPool).slice(0, Math.min(currentLinkCount, catPool.length));
-        currentSetLabel = `ชุด ${quizList.length} ข้อ`;
+        currentSetLabel = `ชุดสุ่ม ${quizList.length} ข้อ`;
       }
 
       document.getElementById('header-title').innerHTML = `🇲🇲 ${catName} <span style="font-family:'Noto Sans Myanmar',sans-serif;display:block;font-size:0.95rem;color:#e2e8f0;margin-top:2px;">မြန်မာ–ထိုင်း စကားလုံး ခန့်မှန်းဂိမ်း</span>`;
@@ -3494,7 +3573,7 @@
 
       if (cat) {
         setMode('th2mm');
-        const playCount = n >= 1 && n <= 20 ? n : 5;
+        const playCount = n >= 1 && n <= 100 ? n : 5;
         startLockedCategoryQuiz(cat, setNum, playCount);
         return;
       }
