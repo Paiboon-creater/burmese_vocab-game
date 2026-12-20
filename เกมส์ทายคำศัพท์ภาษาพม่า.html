@@ -1251,8 +1251,10 @@
     <div id="screen-quiz" class="hidden">
       <div class="topbar" id="quiz-topbar">
         <button class="btn-sm" id="btn-quiz-home" onclick="handleQuizBack()">⬅ หน้าแรก</button>
-        <div style="display:flex;gap:6px;margin-left:auto;">
+        <div style="display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;">
           <button class="btn-sm" id="btn-mode-toggle" onclick="toggleQuizMode()">🔄 ไทย ➔ พม่า</button>
+          <button class="btn-sm" id="btn-bgm" onclick="toggleBgm()" title="เปิด/ปิดเพลงประกอบ (สุ่ม 5 เพลงไม่ซ้ำ)">🎵 เพลง</button>
+          <button class="btn-sm" id="btn-bgm-next" onclick="skipBgmTrack()" title="เปลี่ยนเพลงถัดไป (5 เพลงไม่ซ้ำ)">⏭️</button>
           <button class="btn-sm" id="btn-sound" onclick="toggleSound()">🔊 เสียง</button>
         </div>
       </div>
@@ -1748,6 +1750,336 @@
     let gameMode = 'th2mm';
     let soundOn = true;
     let audioCtx = null;
+    let bgmMasterFilter = null;
+    let bgmEnabled = true;
+    const BGM_STORAGE_KEY = 'burmese_vocab_bgm_v1';
+    try {
+      const savedBgm = localStorage.getItem(BGM_STORAGE_KEY);
+      if (savedBgm !== null) bgmEnabled = savedBgm === 'true';
+    } catch (e) { }
+
+    // ===== 5-TRACK PLEASANT NON-REPEATING BGM ENGINE =====
+    const BGM_TRACKS = [
+      {
+        name: '☀️ Morning Music Box',
+        stepMs: 255,
+        filterHz: 2100,
+        melType: 'sine',
+        shimmer: true,
+        melVol: 0.042,
+        chordVol: 0.015,
+        bassVol: 0.028,
+        melody: [
+          659.25, 0, 783.99, 880.0, 783.99, 0, 659.25, 523.25,
+          587.33, 0, 783.99, 0, 987.77, 880.0, 783.99, 0,
+          880.0, 0, 659.25, 783.99, 659.25, 0, 523.25, 587.33,
+          659.25, 587.33, 523.25, 0, 587.33, 659.25, 783.99, 0
+        ],
+        chords: [
+          [261.63, 329.63, 392.0],
+          [196.0, 246.94, 293.66],
+          [220.0, 261.63, 329.63],
+          [174.61, 220.0, 261.63]
+        ],
+        bass: [
+          130.81, 0, 0, 0, 196.0, 0, 0, 0,
+          196.0, 0, 0, 0, 146.83, 0, 0, 0,
+          220.0, 0, 0, 0, 164.81, 0, 0, 0,
+          174.61, 0, 0, 0, 196.0, 0, 0, 0
+        ]
+      },
+      {
+        name: '🌴 Breezy Kalimba',
+        stepMs: 265,
+        filterHz: 1850,
+        melType: 'triangle',
+        shimmer: false,
+        melVol: 0.042,
+        chordVol: 0.014,
+        bassVol: 0.028,
+        melody: [
+          493.88, 587.33, 783.99, 0, 739.99, 587.33, 493.88, 0,
+          440.0, 587.33, 739.99, 0, 659.25, 587.33, 440.0, 0,
+          392.0, 493.88, 659.25, 0, 587.33, 493.88, 392.0, 440.0,
+          493.88, 523.25, 659.25, 783.99, 739.99, 659.25, 587.33, 0
+        ],
+        chords: [
+          [196.0, 246.94, 293.66],
+          [146.83, 220.0, 293.66],
+          [164.81, 196.0, 246.94],
+          [261.63, 329.63, 392.0]
+        ],
+        bass: [
+          196.0, 0, 0, 0, 146.83, 0, 0, 0,
+          146.83, 0, 0, 0, 220.0, 0, 0, 0,
+          164.81, 0, 0, 0, 246.94, 0, 0, 0,
+          130.81, 0, 0, 0, 146.83, 0, 0, 0
+        ]
+      },
+      {
+        name: '🌸 Sakura Lullaby',
+        stepMs: 300,
+        filterHz: 1700,
+        melType: 'sine',
+        shimmer: true,
+        melVol: 0.042,
+        chordVol: 0.016,
+        bassVol: 0.026,
+        melody: [
+          440.0, 0, 523.25, 587.33, 698.46, 0, 523.25, 0,
+          783.99, 0, 698.46, 659.25, 523.25, 0, 392.0, 0,
+          440.0, 0, 587.33, 698.46, 880.0, 0, 783.99, 698.46,
+          587.33, 0, 698.46, 783.99, 659.25, 0, 523.25, 0
+        ],
+        chords: [
+          [174.61, 220.0, 261.63],
+          [261.63, 329.63, 392.0],
+          [146.83, 174.61, 220.0],
+          [233.08, 293.66, 349.23]
+        ],
+        bass: [
+          174.61, 0, 0, 0, 130.81, 0, 0, 0,
+          130.81, 0, 0, 0, 196.0, 0, 0, 0,
+          146.83, 0, 0, 0, 220.0, 0, 0, 0,
+          233.08, 0, 0, 0, 130.81, 0, 0, 0
+        ]
+      },
+      {
+        name: '🎈 Happy Quiz Walk',
+        stepMs: 235,
+        filterHz: 1950,
+        melType: 'triangle',
+        shimmer: false,
+        melVol: 0.04,
+        chordVol: 0.013,
+        bassVol: 0.027,
+        melody: [
+          739.99, 0, 587.33, 659.25, 739.99, 880.0, 739.99, 0,
+          659.25, 0, 554.37, 587.33, 659.25, 880.0, 659.25, 0,
+          587.33, 0, 493.88, 587.33, 739.99, 659.25, 587.33, 493.88,
+          493.88, 587.33, 783.99, 739.99, 659.25, 587.33, 659.25, 0
+        ],
+        chords: [
+          [146.83, 220.0, 293.66],
+          [220.0, 277.18, 329.63],
+          [246.94, 293.66, 369.99],
+          [196.0, 246.94, 293.66]
+        ],
+        bass: [
+          146.83, 0, 0, 0, 220.0, 0, 0, 0,
+          220.0, 0, 0, 0, 164.81, 0, 0, 0,
+          246.94, 0, 0, 0, 185.0, 0, 0, 0,
+          196.0, 0, 0, 0, 220.0, 0, 0, 0
+        ]
+      },
+      {
+        name: '🌙 Starlight Lo-Fi Rhodes',
+        stepMs: 315,
+        filterHz: 1450,
+        melType: 'sine',
+        shimmer: false,
+        melVol: 0.042,
+        chordVol: 0.015,
+        bassVol: 0.026,
+        melody: [
+          659.25, 0, 0, 523.25, 440.0, 0, 523.25, 659.25,
+          587.33, 0, 0, 493.88, 392.0, 0, 493.88, 587.33,
+          523.25, 0, 440.0, 0, 349.23, 440.0, 523.25, 659.25,
+          783.99, 0, 659.25, 0, 587.33, 523.25, 493.88, 0
+        ],
+        chords: [
+          [174.61, 220.0, 261.63, 329.63],
+          [164.81, 196.0, 246.94, 293.66],
+          [146.83, 174.61, 220.0, 261.63],
+          [261.63, 329.63, 392.0, 493.88]
+        ],
+        bass: [
+          174.61, 0, 0, 0, 130.81, 0, 0, 0,
+          164.81, 0, 0, 0, 246.94, 0, 0, 0,
+          146.83, 0, 0, 0, 220.0, 0, 0, 0,
+          130.81, 0, 0, 0, 196.0, 0, 0, 0
+        ]
+      }
+    ];
+
+    let bgmBag = [];
+    let bgmTrackIdx = -1;
+    let bgmStep = 0;
+    let bgmLoopCount = 0;
+    let bgmTimer = null;
+    let bgmShouldPlay = false;
+
+    function ensureAudioCtx() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) {
+        audioCtx = new AC();
+      }
+      if (!bgmMasterFilter) {
+        bgmMasterFilter = audioCtx.createBiquadFilter();
+        bgmMasterFilter.type = 'lowpass';
+        bgmMasterFilter.frequency.value = 1800;
+        bgmMasterFilter.Q.value = 0.7;
+        bgmMasterFilter.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => { });
+      }
+      return audioCtx;
+    }
+
+    function drawNextBgmTrack() {
+      if (!bgmBag.length) {
+        bgmBag = shuffle([0, 1, 2, 3, 4]);
+        if (bgmBag.length > 1 && bgmBag[0] === bgmTrackIdx) {
+          const swapIdx = 1 + Math.floor(Math.random() * (bgmBag.length - 1));
+          const tmp = bgmBag[0];
+          bgmBag[0] = bgmBag[swapIdx];
+          bgmBag[swapIdx] = tmp;
+        }
+      }
+      bgmTrackIdx = bgmBag.shift();
+      bgmStep = 0;
+      bgmLoopCount = 0;
+      if (bgmMasterFilter && audioCtx) {
+        bgmMasterFilter.frequency.setTargetAtTime(BGM_TRACKS[bgmTrackIdx].filterHz, audioCtx.currentTime, 0.15);
+      }
+      updateBgmUi();
+      return bgmTrackIdx;
+    }
+
+    function playBgmVoice(freq, dur, type, peak, delay) {
+      const ctx = ensureAudioCtx();
+      if (!ctx || !bgmMasterFilter || freq <= 0) return;
+      const t = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0006, t);
+      gain.gain.linearRampToValueAtTime(peak, t + 0.022);
+      gain.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+      osc.connect(gain);
+      gain.connect(bgmMasterFilter);
+      osc.start(t);
+      osc.stop(t + dur + 0.04);
+    }
+
+    function scheduleBgmTick() {
+      if (!bgmEnabled || !bgmShouldPlay) {
+        stopBgmLoop();
+        return;
+      }
+      const track = BGM_TRACKS[bgmTrackIdx] || BGM_TRACKS[0];
+      if (!document.hidden && audioCtx && audioCtx.state === 'running') {
+        const s = bgmStep % track.melody.length;
+        const mel = track.melody[s];
+        const bass = track.bass[s];
+        if (mel > 0) {
+          playBgmVoice(mel, track.stepMs * 0.00145, track.melType, track.melVol, 0);
+          if (track.shimmer) {
+            playBgmVoice(mel * 2, track.stepMs * 0.0009, 'sine', track.melVol * 0.22, 0.01);
+          }
+        }
+        if (bass > 0) {
+          playBgmVoice(bass, track.stepMs * 0.0032, 'triangle', track.bassVol, 0);
+        }
+        if (s % 8 === 0) {
+          const chord = track.chords[Math.floor(s / 8) % track.chords.length];
+          if (chord) {
+            chord.forEach((f, ci) => {
+              playBgmVoice(f, track.stepMs * 0.0065, 'sine', track.chordVol, ci * 0.028);
+            });
+          }
+        }
+        bgmStep++;
+        if (bgmStep >= track.melody.length) {
+          bgmStep = 0;
+          bgmLoopCount++;
+          if (bgmLoopCount >= 2) {
+            drawNextBgmTrack();
+          }
+        }
+      }
+      const nextTrack = BGM_TRACKS[bgmTrackIdx] || track;
+      bgmTimer = setTimeout(scheduleBgmTick, nextTrack.stepMs);
+    }
+
+    function startBgmForGame(rotateNewTrack) {
+      bgmShouldPlay = true;
+      if (rotateNewTrack || bgmTrackIdx < 0) {
+        drawNextBgmTrack();
+      }
+      updateBgmUi();
+      if (!bgmEnabled) return;
+      ensureAudioCtx();
+      if (!bgmTimer) {
+        scheduleBgmTick();
+      }
+    }
+
+    function stopBgmLoop() {
+      if (bgmTimer) {
+        clearTimeout(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function stopBgmForMenu() {
+      bgmShouldPlay = false;
+      stopBgmLoop();
+    }
+
+    function updateBgmUi() {
+      const btn = document.getElementById('btn-bgm');
+      const nextBtn = document.getElementById('btn-bgm-next');
+      if (btn) {
+        const trackNum = bgmTrackIdx >= 0 ? bgmTrackIdx + 1 : 1;
+        btn.textContent = bgmEnabled ? `🎵 เพลง ${trackNum}/5` : '🔇 ปิดเพลง';
+        btn.title = bgmTrackIdx >= 0 ? `กำลังเล่น: ${BGM_TRACKS[bgmTrackIdx].name}` : 'เปิด/ปิดเพลงประกอบ';
+      }
+      if (nextBtn) {
+        nextBtn.classList.toggle('hidden', !bgmEnabled);
+      }
+    }
+
+    function toggleBgm() {
+      bgmEnabled = !bgmEnabled;
+      try { localStorage.setItem(BGM_STORAGE_KEY, String(bgmEnabled)); } catch (e) { }
+      if (bgmEnabled) {
+        startBgmForGame(bgmTrackIdx < 0);
+        const tr = BGM_TRACKS[bgmTrackIdx];
+        if (tr) showToast(`🎵 เปิดเพลง (${bgmTrackIdx + 1}/5): ${tr.name}`);
+      } else {
+        stopBgmLoop();
+        updateBgmUi();
+        showToast('🔇 ปิดเพลงประกอบแล้ว');
+      }
+    }
+
+    function skipBgmTrack() {
+      if (!bgmEnabled) {
+        bgmEnabled = true;
+        try { localStorage.setItem(BGM_STORAGE_KEY, 'true'); } catch (e) { }
+      }
+      bgmShouldPlay = true;
+      ensureAudioCtx();
+      drawNextBgmTrack();
+      stopBgmLoop();
+      scheduleBgmTick();
+      const tr = BGM_TRACKS[bgmTrackIdx];
+      if (tr) showToast(`⏭️ เพลง ${bgmTrackIdx + 1}/5: ${tr.name}`);
+    }
+
+    function unlockBgmOnGesture() {
+      if (bgmEnabled && bgmShouldPlay) {
+        ensureAudioCtx();
+        if (!bgmTimer) scheduleBgmTick();
+      }
+    }
+    document.addEventListener('pointerdown', unlockBgmOnGesture, { passive: true });
+    document.addEventListener('keydown', unlockBgmOnGesture, { passive: true });
+
     let currentCatId = 'all';
     let quizList = [];
     let wrongList = [];
@@ -1814,6 +2146,7 @@
     function showScreen(id) {
       if (id !== 'screen-result' && id !== 'screen-quiz') {
         stopFireworks();
+        stopBgmForMenu();
       }
       const ansOverlay = document.getElementById('answer-overlay');
       if (ansOverlay) ansOverlay.classList.add('hidden');
@@ -2012,6 +2345,7 @@
       score = 0;
       streak = 0;
       showScreen('screen-quiz');
+      startBgmForGame(true);
       renderQuestion();
     }
 
@@ -2034,6 +2368,7 @@
       score = 0;
       streak = 0;
       showScreen('screen-quiz');
+      startBgmForGame(true);
       renderQuestion();
     }
 
@@ -2068,6 +2403,7 @@
       score = 0;
       streak = 0;
       showScreen('screen-quiz');
+      startBgmForGame(true);
       renderQuestion();
     }
 
@@ -3041,6 +3377,7 @@
       }
 
       showScreen('screen-quiz');
+      startBgmForGame(true);
       renderQuestion();
     }
 
