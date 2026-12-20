@@ -1185,6 +1185,34 @@
       transform: scale(0.98);
     }
 
+    .btn-copy-score {
+      display: block;
+      width: 100%;
+      margin-top: 10px;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #eab308);
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 1.04rem;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .btn-copy-score:active {
+      transform: scale(0.98);
+    }
+
+    .btn-copy-score.copied {
+      background: linear-gradient(135deg, #22c55e, #10b981);
+      color: #022c22;
+      box-shadow: 0 8px 20px rgba(34, 197, 94, 0.38);
+    }
+
     .btn-mm {
       display: block;
       font-family: 'Noto Sans Myanmar', sans-serif;
@@ -1307,6 +1335,10 @@
           ฝึกซ้ำเฉพาะข้อที่ตอบผิด</button>
         <button class="btn-teal hidden" id="btn-next-set" onclick="playNextSet()">➡️ เล่นชุดถัดไป</button>
         <button class="btn-teal" id="btn-replay-current" onclick="replayCurrent()">🔄 เล่นชุดนี้อีกครั้ง</button>
+        <button class="btn-copy-score" id="btn-copy-score" onclick="copyScoreToGroup()">
+          📋 ก๊อปคะแนนไปโพสต์ในกลุ่ม
+          <span class="btn-mm" style="color:#1e293b;">ရမှတ် Copy ကူးပြီး Group မှာ တင်ရန်</span>
+        </button>
         <a class="btn-fb-join hidden" id="btn-result-fb-group" href="https://www.facebook.com/share/g/1FkEMaUR8n/"
           target="_blank" rel="noopener noreferrer">
           📘 กลับไปคอมเมนต์คะแนนในกลุ่ม "ฝึกภาษาพม่า–ไทย ใช้พูดจริงทุกวัน"
@@ -2083,6 +2115,7 @@
     let currentCatId = 'all';
     let quizList = [];
     let wrongList = [];
+    let roundResults = [];
     let idx = 0;
     let score = 0;
     let streak = 0;
@@ -2341,6 +2374,7 @@
       document.getElementById('quiz-progress').classList.remove('hidden');
 
       wrongList = [];
+      roundResults = [];
       idx = 0;
       score = 0;
       streak = 0;
@@ -2364,6 +2398,7 @@
       currentSetLabel = `ชุดที่ ${setIdx + 1} (ข้อ ${start + 1}–${end})`;
       quizList = catPool.slice(start, end);
       wrongList = [];
+      roundResults = [];
       idx = 0;
       score = 0;
       streak = 0;
@@ -2399,6 +2434,7 @@
         quizList = drawNextBatch(catId, catPool, quizRoundSize);
       }
       wrongList = [];
+      roundResults = [];
       idx = 0;
       score = 0;
       streak = 0;
@@ -2424,6 +2460,7 @@
       if (currentCatId === 'fb_link' || currentCatId === 'cat_link') {
         quizList = shuffle(wrongList);
         wrongList = [];
+        roundResults = [];
         idx = 0;
         score = 0;
         streak = 0;
@@ -2593,6 +2630,7 @@
       if (isCorrect) {
         score++;
         streak++;
+        roundResults.push(true);
         playTone(true);
         modal.className = 'answer-modal is-ok';
         mascotEl.innerHTML = MASCOT_HAPPY_SVG;
@@ -2607,6 +2645,7 @@
         streak = 0;
         btn.classList.add('wrong');
         wrongList.push(item);
+        roundResults.push(false);
         playTone(false);
         modal.className = 'answer-modal is-no';
         mascotEl.innerHTML = MASCOT_TRY_SVG;
@@ -2724,10 +2763,65 @@
           ? `➡️ เล่นชุดถัดไปอีก ${quizRoundSize} ข้อ<span class="btn-mm">နောက်ထပ် ${quizRoundSize} ပုဒ် ဆက်ကစားမည်</span>`
           : '🔄 เล่นหมวดนี้อีกครั้ง<span class="btn-mm">ထပ်မံကစားမည်</span>';
       }
+      const copyScoreBtn = document.getElementById('btn-copy-score');
+      if (copyScoreBtn) {
+        copyScoreBtn.classList.remove('copied');
+        copyScoreBtn.innerHTML = '📋 ก๊อปคะแนนไปโพสต์ในกลุ่ม<span class="btn-mm" style="color:#1e293b;">ရမှတ် Copy ကူးပြီး Group မှာ တင်ရန်</span>';
+      }
       showScreen('screen-result');
       if (isPerfect) {
         playVictoryFanfare();
         launchFireworks(7000, 16);
+      }
+    }
+
+    let copyScoreBtnTimer = null;
+    function buildShareScoreText() {
+      const total = quizList.length || 0;
+      const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+      const isPerfect = total > 0 && score === total;
+      const icon = isPerfect ? '🏆' : pct >= 80 ? '🌟' : pct >= 50 ? '👏' : '💪';
+      const catLabel = getCatName(currentCatId) || (currentLockedCatId ? getCatName(currentLockedCatId) : '');
+      let roundLabel = '';
+      if (currentCatId === 'fb_link' && currentSingleId) {
+        roundLabel = `ชุดพิเศษ ${total} ข้อ (ข้อ #${currentSingleId})`;
+      } else if (catLabel && currentSetLabel) {
+        roundLabel = `${catLabel} · ${currentSetLabel}`;
+      } else if (catLabel) {
+        roundLabel = catLabel;
+      } else if (currentSetLabel) {
+        roundLabel = currentSetLabel;
+      } else {
+        roundLabel = `ชุด ${total} ข้อ`;
+      }
+
+      const bar = roundResults.length
+        ? roundResults.map(ok => (ok ? '✅' : '❌')).join('')
+        : '✅'.repeat(score) + '❌'.repeat(Math.max(0, total - score));
+
+      const lines = [
+        `${icon} ทายคำศัพท์พม่า–ไทย ได้ ${score} / ${total} คะแนน (${pct}%)!${isPerfect ? ' ✨' : ''}`,
+        bar,
+        `📚 ${roundLabel}`,
+        `🇲🇲 မြန်မာ–ထိုင်း စကားလုံးဂိမ်း ရမှတ်: ${score}/${total} (${pct}%)`,
+        `💬 เพื่อนๆ ได้กี่คะแนนกันบ้างครับ? มาลองเล่นกัน! 👇`,
+        `#ฝึกภาษาพม่าไทยใช้พูดจริงทุกวัน`
+      ];
+      return lines.join('\n');
+    }
+
+    function copyScoreToGroup() {
+      const text = buildShareScoreText();
+      copyText(text, '✅ ก๊อปคะแนนแล้ว! นำไปวางโพสต์หรือคอมเมนต์ในกลุ่มได้เลยครับ');
+      const btn = document.getElementById('btn-copy-score');
+      if (btn) {
+        btn.classList.add('copied');
+        btn.innerHTML = '✅ ก๊อปคะแนนแล้ว! กดปุ่มสีน้ำเงินไปวางในกลุ่มได้เลย<span class="btn-mm" style="color:#022c22;">Copy ကူးပြီးပါပြီ! Group မှာ Paste ချလို့ရပါပြီ</span>';
+        clearTimeout(copyScoreBtnTimer);
+        copyScoreBtnTimer = setTimeout(() => {
+          btn.classList.remove('copied');
+          btn.innerHTML = '📋 ก๊อปคะแนนไปโพสต์ในกลุ่ม<span class="btn-mm" style="color:#1e293b;">ရမှတ် Copy ကူးပြီး Group မှာ တင်ရန်</span>';
+        }, 3500);
       }
     }
 
@@ -3363,6 +3457,7 @@
       }
 
       wrongList = [];
+      roundResults = [];
       idx = 0;
       score = 0;
       streak = 0;
