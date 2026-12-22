@@ -1,7 +1,8 @@
-// Secure Cached Burmese (Myanmar) Text-to-Speech API Proxy for Vercel
-// Returns authentic Myanmar (my) audio/mpeg with long-lived Edge CDN caching
+// Secure Cached Burmese (Myanmar) & Thai Text-to-Speech API Proxy for Vercel
+// Returns authentic Myanmar (my) or Thai (th) audio/mpeg with long-lived Edge CDN caching
 
 const MYANMAR_REGEX = /[\u1000-\u109F]/;
+const THAI_REGEX = /[\u0E00-\u0E7F]/;
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -9,14 +10,23 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
+  const rawLang = typeof req.query.lang === "string" ? req.query.lang.trim().toLowerCase() : "my";
+  const lang = rawLang === "th" ? "th" : "my";
   const rawText = typeof req.query.text === "string" ? req.query.text.trim() : "";
-  if (!rawText || rawText.length > 120 || !MYANMAR_REGEX.test(rawText)) {
-    return res.status(400).json({ error: "Invalid Burmese text" });
+
+  if (lang === "th") {
+    if (!rawText || rawText.length > 200 || !THAI_REGEX.test(rawText)) {
+      return res.status(400).json({ error: "Invalid Thai text" });
+    }
+  } else {
+    if (!rawText || rawText.length > 120 || !MYANMAR_REGEX.test(rawText)) {
+      return res.status(400).json({ error: "Invalid Burmese text" });
+    }
   }
 
   const endpoints = [
-    `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=my&q=${encodeURIComponent(rawText)}`,
-    `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=my&q=${encodeURIComponent(rawText)}`,
+    `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${lang}&q=${encodeURIComponent(rawText)}`,
+    `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${lang}&q=${encodeURIComponent(rawText)}`,
   ];
 
   for (const url of endpoints) {

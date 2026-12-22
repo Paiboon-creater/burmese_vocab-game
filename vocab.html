@@ -406,12 +406,141 @@
     .q-hint {
       font-size: 0.8rem;
       color: var(--muted);
-      margin-top: 4px;
+      margin-top: 6px;
+    }
+
+    .tts-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-tts {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(14, 165, 233, 0.18);
+      color: #e0f2fe;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-tts:hover {
+      background: rgba(14, 165, 233, 0.3);
+      border-color: #38bdf8;
+    }
+
+    .btn-tts:active {
+      transform: scale(0.96);
+    }
+
+    .btn-tts.slow {
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+
+    .btn-tts.slow:hover {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: var(--gold-light);
+    }
+
+    .btn-tts.speaking,
+    .choice-tts-btn.speaking,
+    .ans-tts-btn.speaking {
+      background: rgba(34, 197, 94, 0.28) !important;
+      border-color: #4ade80 !important;
+      color: #dcfce7 !important;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+    }
+
+    .tts-mm {
+      font-family: 'Noto Sans Myanmar', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      opacity: 0.9;
     }
 
     .choices {
       display: grid;
       gap: 8px;
+    }
+
+    .choice-wrap {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .choice-wrap .choice-btn {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .choice-tts-btn {
+      flex-shrink: 0;
+      width: 46px;
+      border-radius: 13px;
+      border: 2px solid rgba(56, 189, 248, 0.4);
+      background: rgba(14, 165, 233, 0.16);
+      color: #bae6fd;
+      font-size: 1.12rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.12s;
+    }
+
+    .choice-tts-btn:hover {
+      background: rgba(14, 165, 233, 0.28);
+      border-color: #38bdf8;
+    }
+
+    .choice-tts-btn:active {
+      transform: scale(0.94);
+    }
+
+    .ans-tts-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ans-tts-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: rgba(14, 165, 233, 0.18);
+      color: #bae6fd;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+
+    .ans-tts-btn:hover {
+      background: rgba(14, 165, 233, 0.3);
+      border-color: #38bdf8;
+    }
+
+    .ans-tts-btn:active {
+      transform: scale(0.95);
     }
 
     .choice-btn {
@@ -1366,6 +1495,10 @@
           <div class="q-cat" id="q-cat">หมวด</div>
           <div class="q-main" id="q-main">...</div>
           <div class="q-mm" id="q-mm"></div>
+          <div class="tts-row hidden" id="q-tts-row">
+            <button type="button" class="btn-tts" id="btn-speak-th" onclick="speakCurrentQuestion(false)">🔊 ฟังเสียงไทย <span class="tts-mm">ထိုင်းအသံ</span></button>
+            <button type="button" class="btn-tts slow" id="btn-speak-th-slow" onclick="speakCurrentQuestion(true)">🐢 ช้าๆ <span class="tts-mm">ဖြည်းဖြည်း</span></button>
+          </div>
           <div class="q-hint" id="q-hint"></div>
         </div>
 
@@ -2072,20 +2205,21 @@
         const s = bgmStep % track.melody.length;
         const mel = track.melody[s];
         const bass = track.bass[s];
+        const duck = isSpeakingThai ? 0.22 : 1;
         if (mel > 0) {
-          playBgmVoice(mel, track.stepMs * 0.00145, track.melType, track.melVol, 0);
+          playBgmVoice(mel, track.stepMs * 0.00145, track.melType, track.melVol * duck, 0);
           if (track.shimmer) {
-            playBgmVoice(mel * 2, track.stepMs * 0.0009, 'sine', track.melVol * 0.22, 0.01);
+            playBgmVoice(mel * 2, track.stepMs * 0.0009, 'sine', track.melVol * 0.22 * duck, 0.01);
           }
         }
         if (bass > 0) {
-          playBgmVoice(bass, track.stepMs * 0.0032, 'triangle', track.bassVol, 0);
+          playBgmVoice(bass, track.stepMs * 0.0032, 'triangle', track.bassVol * duck, 0);
         }
         if (s % 8 === 0) {
           const chord = track.chords[Math.floor(s / 8) % track.chords.length];
           if (chord) {
             chord.forEach((f, ci) => {
-              playBgmVoice(f, track.stepMs * 0.0065, 'sine', track.chordVol, ci * 0.028);
+              playBgmVoice(f, track.stepMs * 0.0065, 'sine', track.chordVol * duck, ci * 0.028);
             });
           }
         }
@@ -2214,8 +2348,155 @@
       } catch (e) { }
     }
 
+    // ===== Thai Voice TTS Engine (for Burmese learners to practice listening) =====
+    const thaiTtsAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+    if (thaiTtsAudio) thaiTtsAudio.preload = 'auto';
+    const thaiTtsCache = new Map();
+    let isSpeakingThai = false;
+    let thaiTtsToken = 0;
+    let activeTtsBtn = null;
+    let autoSpeakTimer = null;
+
+    function clearActiveTtsBtn() {
+      if (activeTtsBtn) {
+        activeTtsBtn.classList.remove('speaking');
+        activeTtsBtn = null;
+      }
+    }
+
+    function stopThaiSpeech() {
+      if (autoSpeakTimer) {
+        clearTimeout(autoSpeakTimer);
+        autoSpeakTimer = null;
+      }
+      thaiTtsToken++;
+      isSpeakingThai = false;
+      clearActiveTtsBtn();
+      if (thaiTtsAudio) {
+        try {
+          thaiTtsAudio.onended = null;
+          thaiTtsAudio.onerror = null;
+          thaiTtsAudio.pause();
+          thaiTtsAudio.currentTime = 0;
+        } catch (e) { }
+      }
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (e) { }
+    }
+
+    function canUseThaiTtsApi() {
+      try {
+        return window.location.protocol === 'http:' || window.location.protocol === 'https:';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function speakThaiBrowserFallback(text, slow) {
+      return new Promise((resolve) => {
+        try {
+          if (!('speechSynthesis' in window)) return resolve(false);
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(text);
+          utt.lang = 'th-TH';
+          utt.rate = slow ? 0.72 : 0.95;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const thVoice = voices.find(v => /^th(-|_|$)/i.test(v.lang));
+          if (thVoice) utt.voice = thVoice;
+          utt.onend = () => resolve(true);
+          utt.onerror = () => resolve(false);
+          window.speechSynthesis.speak(utt);
+        } catch (e) {
+          resolve(false);
+        }
+      });
+    }
+
+    async function speakThai(text, slow = false, triggerBtn = null) {
+      const clean = String(text || '').trim();
+      if (!clean) return false;
+      stopThaiSpeech();
+      const myToken = ++thaiTtsToken;
+      isSpeakingThai = true;
+      if (triggerBtn) {
+        activeTtsBtn = triggerBtn;
+        activeTtsBtn.classList.add('speaking');
+      }
+
+      try {
+        if (thaiTtsAudio && canUseThaiTtsApi()) {
+          let audioUrl = thaiTtsCache.get(clean);
+          if (!audioUrl) {
+            try {
+              const res = await fetch(`/api/tts?lang=th&text=${encodeURIComponent(clean)}`);
+              if (myToken !== thaiTtsToken) return false;
+              if (res.ok) {
+                const blob = await res.blob();
+                if (myToken !== thaiTtsToken) return false;
+                if (blob.size > 100) {
+                  audioUrl = URL.createObjectURL(blob);
+                  thaiTtsCache.set(clean, audioUrl);
+                }
+              }
+            } catch (e) { }
+          }
+
+          if (audioUrl && myToken === thaiTtsToken) {
+            const ok = await new Promise((resolve) => {
+              thaiTtsAudio.pause();
+              thaiTtsAudio.currentTime = 0;
+              thaiTtsAudio.src = audioUrl;
+              thaiTtsAudio.playbackRate = slow ? 0.72 : 1.0;
+              const cleanup = (res) => {
+                thaiTtsAudio.onended = null;
+                thaiTtsAudio.onerror = null;
+                resolve(res);
+              };
+              thaiTtsAudio.onended = () => cleanup(true);
+              thaiTtsAudio.onerror = () => cleanup(false);
+              const p = thaiTtsAudio.play();
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => cleanup(false));
+              }
+            });
+            if (ok || myToken !== thaiTtsToken) return ok;
+          }
+        }
+
+        if (myToken !== thaiTtsToken) return false;
+        return await speakThaiBrowserFallback(clean, slow);
+      } finally {
+        if (myToken === thaiTtsToken) {
+          isSpeakingThai = false;
+          clearActiveTtsBtn();
+        }
+      }
+    }
+
+    function speakCurrentQuestion(slow = false) {
+      const item = quizList[idx];
+      if (!item || !item.th) return;
+      const btn = document.getElementById(slow ? 'btn-speak-th-slow' : 'btn-speak-th');
+      speakThai(item.th, slow, btn);
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-speak-th]');
+      if (!btn) return;
+      e.stopPropagation();
+      const text = btn.getAttribute('data-speak-th');
+      const slow = btn.getAttribute('data-speak-slow') === '1';
+      if (text) speakThai(text, slow, btn);
+    });
+
     function toggleSound() {
       soundOn = !soundOn;
+      if (!soundOn) stopThaiSpeech();
       document.getElementById('btn-sound').textContent = soundOn ? '🔊 เสียง' : '🔇 ปิดเสียง';
     }
 
@@ -2242,6 +2523,7 @@
     }
 
     function showScreen(id) {
+      stopThaiSpeech();
       if (id !== 'screen-result' && id !== 'screen-quiz') {
         stopFireworks();
         stopBgmForMenu();
@@ -2563,6 +2845,7 @@
 
     function renderQuestion() {
       answered = false;
+      stopThaiSpeech();
       const item = quizList[idx];
       const total = quizList.length;
       document.getElementById('q-counter').textContent = `ข้อ ${idx + 1} / ${total}`;
@@ -2573,14 +2856,25 @@
         ? `${getCatName(item.cat)} · ${currentSetLabel}`
         : getCatName(item.cat);
 
+      const qTtsRow = document.getElementById('q-tts-row');
       if (gameMode === 'mm2th') {
         document.getElementById('q-main').textContent = item.pron;
         document.getElementById('q-mm').textContent = item.mm;
-        document.getElementById('q-hint').textContent = 'เลือกความหมายภาษาไทยที่ถูกต้อง';
+        document.getElementById('q-hint').textContent = 'เลือกความหมายภาษาไทยที่ถูกต้อง (กด 🔊 เพื่อฟังเสียงไทย)';
+        if (qTtsRow) qTtsRow.classList.add('hidden');
       } else {
         document.getElementById('q-main').textContent = item.th;
         document.getElementById('q-mm').textContent = item.thMm || '';
         document.getElementById('q-hint').textContent = 'เลือกความหมายภาษาพม่าที่ถูกต้อง';
+        if (qTtsRow) qTtsRow.classList.remove('hidden');
+        if (soundOn && item.th) {
+          autoSpeakTimer = setTimeout(() => {
+            autoSpeakTimer = null;
+            if (!answered && gameMode === 'th2mm' && quizList[idx] === item) {
+              speakCurrentQuestion(false);
+            }
+          }, 180);
+        }
       }
 
       // Build 4 choices (if first question of Facebook link, use exact same choices as Facebook post!)
@@ -2608,12 +2902,27 @@
         const prefix = isPostMatchedQuestion ? `${NUM_EMOJIS[i]} ` : '';
         if (gameMode === 'mm2th') {
           btn.innerHTML = `<span style="display:block;color:#ffffff;">${prefix}${opt.th}</span>${opt.thMm ? `<span class="c-mm" style="color:var(--gold-light);margin-top:2px;">${opt.thMm}</span>` : ''}`;
+          btn.dataset.correct = opt === item ? '1' : '0';
+          btn.onclick = () => selectAnswer(btn, opt === item, item);
+
+          const wrap = document.createElement('div');
+          wrap.className = 'choice-wrap';
+          const ttsBtn = document.createElement('button');
+          ttsBtn.type = 'button';
+          ttsBtn.className = 'choice-tts-btn';
+          ttsBtn.title = 'ฟังเสียงภาษาไทย • ထိုင်းအသံနားထောင်ရန်';
+          ttsBtn.setAttribute('aria-label', 'ฟังเสียงภาษาไทย');
+          ttsBtn.setAttribute('data-speak-th', opt.th);
+          ttsBtn.textContent = '🔊';
+          wrap.appendChild(btn);
+          wrap.appendChild(ttsBtn);
+          choicesEl.appendChild(wrap);
         } else {
           btn.innerHTML = `<span class="c-mm" style="margin-top:0;color:#ffffff;">${prefix}${opt.mm}</span><span style="display:block;color:var(--gold-light);margin-top:2px;">${opt.pron}</span>`;
+          btn.dataset.correct = opt === item ? '1' : '0';
+          btn.onclick = () => selectAnswer(btn, opt === item, item);
+          choicesEl.appendChild(btn);
         }
-        btn.dataset.correct = opt === item ? '1' : '0';
-        btn.onclick = () => selectAnswer(btn, opt === item, item);
-        choicesEl.appendChild(btn);
       });
 
       const ansOverlay = document.getElementById('answer-overlay');
@@ -2695,7 +3004,7 @@
       });
 
       const ansHtml = item.ansTh
-        ? `<div class="ans-box"><div class="ans-label">💬 ตัวอย่างคำตอบ</div><div class="ans-th">${item.ansTh}</div>${item.ansThMm ? `<div class="ans-th-mm">${item.ansThMm}</div>` : ''}<div class="ans-pron">${item.ansPron}</div><div class="ans-mm">${item.ansMm}</div></div>`
+        ? `<div class="ans-box"><div class="ans-tts-row"><div class="ans-label">💬 ตัวอย่างคำตอบ</div><button type="button" class="ans-tts-btn" data-speak-th="${escapeAttr(item.ansTh)}">🔊 ฟังไทย</button></div><div class="ans-th">${item.ansTh}</div>${item.ansThMm ? `<div class="ans-th-mm">${item.ansThMm}</div>` : ''}<div class="ans-pron">${item.ansPron}</div><div class="ans-mm">${item.ansMm}</div></div>`
         : '';
       const thMmLine = item.thMm ? `<span class="fb-th-mm">คำอ่านไทย (พม่า): ${item.thMm}</span>` : '';
 
@@ -2735,7 +3044,10 @@
       }
 
       detailEl.innerHTML = `
-    <div style="font-weight:800;font-size:1.05rem;color:#fff;">🇹🇭 ${item.th}</div>
+    <div class="ans-tts-row">
+      <div style="font-weight:800;font-size:1.05rem;color:#fff;">🇹🇭 ${item.th}</div>
+      <button type="button" class="ans-tts-btn" data-speak-th="${escapeAttr(item.th)}">🔊 ฟังเสียงไทย</button>
+    </div>
     ${thMmLine}
     <div style="margin-top:6px;color:var(--gold-light);font-weight:800;font-size:1.05rem;">🇲🇲 ${item.pron}</div>
     <div class="fb-mm" style="color:#e2e8f0;margin-top:2px;">${item.mm}</div>
@@ -2755,6 +3067,7 @@
     }
 
     function nextQuestion() {
+      stopThaiSpeech();
       document.getElementById('answer-overlay').classList.add('hidden');
       if (singleQuestionMode) {
         renderQuestion();
@@ -3145,11 +3458,14 @@
       document.getElementById('vocab-count').textContent = `แสดง ${list.length} รายการ`;
       document.getElementById('vocab-list').innerHTML = list.map(v => `
     <div class="vocab-item">
-      <div class="vocab-th">${v.th}</div>
+      <div class="ans-tts-row">
+        <div class="vocab-th">${v.th}</div>
+        <button type="button" class="ans-tts-btn" data-speak-th="${escapeAttr(v.th)}">🔊 ฟังไทย</button>
+      </div>
       ${v.thMm ? `<div class="vocab-th-mm">${v.thMm}</div>` : ''}
       <div class="vocab-pron">${v.pron}</div>
       <div class="vocab-mm">${v.mm}${v.note ? ' · ' + v.note : ''}</div>
-      ${v.ansTh ? `<div class="ans-box"><div class="ans-label">💬 ตัวอย่างคำตอบ</div><div class="ans-th">${v.ansTh}</div>${v.ansThMm ? `<div class="ans-th-mm">${v.ansThMm}</div>` : ''}<div class="ans-pron">${v.ansPron}</div><div class="ans-mm">${v.ansMm}</div></div>` : ''}
+      ${v.ansTh ? `<div class="ans-box"><div class="ans-tts-row"><div class="ans-label">💬 ตัวอย่างคำตอบ</div><button type="button" class="ans-tts-btn" data-speak-th="${escapeAttr(v.ansTh)}">🔊 ฟังไทย</button></div><div class="ans-th">${v.ansTh}</div>${v.ansThMm ? `<div class="ans-th-mm">${v.ansThMm}</div>` : ''}<div class="ans-pron">${v.ansPron}</div><div class="ans-mm">${v.ansMm}</div></div>` : ''}
     </div>
   `).join('');
     }
