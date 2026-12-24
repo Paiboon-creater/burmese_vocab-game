@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎬 สตูดิโออัดคลิป Reels 9:16 — ไทย-พม่า สีสว่าง ตัวหนังสือยักษ์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@500;700;800&family=Prompt:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Prompt", "Noto Sans Myanmar", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .mm { font-family: "Noto Sans Myanmar", "Prompt", sans-serif; }
+
+    /* Studio Layout */
+    .studio {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      gap: 20px;
+      align-items: start;
+    }
+    body.capture-mode {
+      background: #ffffff;
+      overflow: hidden;
+    }
+    body.capture-mode .studio {
+      max-width: none;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    body.capture-mode .controls-panel { display: none !important; }
+    body.capture-mode .stage-wrap { position: relative; }
+
+    /* Left Controls */
+    .controls-panel {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .panel-head h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    .back-link {
+      text-decoration: none;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+    }
+
+    .field { margin-bottom: 13px; }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: #fff;
+      color: #0f172a;
+    }
+
+    .pill-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .opt-btn {
+      flex: 1;
+      min-width: 95px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+    .opt-btn.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+
+    .theme-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 3px solid transparent;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #0f172a;
+    }
+    .theme-btn.active { border-color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.14); }
+    .th-sun { background: linear-gradient(135deg, #fef08a, #fdba74); }
+    .th-pink { background: linear-gradient(135deg, #fbcfe8, #fde68a); }
+    .th-mint { background: linear-gradient(135deg, #bae6fd, #a7f3d0); }
+    .th-lav { background: linear-gradient(135deg, #e9d5ff, #fbcfe8); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #e11d48, #f59e0b);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.02rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(225, 29, 72, 0.28);
+      margin-bottom: 8px;
+    }
+    .btn-primary:hover { filter: brightness(1.04); }
+    .btn-secondary {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 2px solid #0f172a;
+      background: #fff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .queue-preview {
+      margin-top: 12px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+    }
+    .queue-item {
+      padding: 5px 0;
+      border-bottom: 1px dashed #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .queue-item:last-child { border-bottom: none; }
+
+    .tip-box {
+      margin-top: 12px;
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: #1e3a8a;
+      line-height: 1.5;
+    }
+
+    /* ==================== 9:16 BRIGHT REELS STAGE ==================== */
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .reels-stage {
+      width: 380px;
+      height: 676px;
+      border-radius: 26px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(15, 23, 42, 0.22);
+      border: 4px solid #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px 16px;
+      transition: background 0.3s ease;
+    }
+    body.capture-mode .reels-stage {
+      height: min(94vh, 800px);
+      width: calc(min(94vh, 800px) * 9 / 16);
+      border-radius: 20px;
+      border: 2px solid #e2e8f0;
+    }
+
+    /* Bright Cheerful Themes */
+    .reels-stage.theme-sun {
+      background: linear-gradient(180deg, #fff7cc 0%, #ffedd5 52%, #fef9c3 100%);
+    }
+    .reels-stage.theme-pink {
+      background: linear-gradient(180deg, #ffe4ec 0%, #fff1f5 52%, #fef3c7 100%);
+    }
+    .reels-stage.theme-mint {
+      background: linear-gradient(180deg, #dff6ff 0%, #ecfdf5 55%, #fef9c3 100%);
+    }
+    .reels-stage.theme-lav {
+      background: linear-gradient(180deg, #f3e8ff 0%, #fdf2f8 55%, #fff7ed 100%);
+    }
+
+    /* Decorative floating soft circles */
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.42;
+      pointer-events: none;
+    }
+    .orb1 { width: 170px; height: 170px; background: #fff; top: -50px; right: -40px; }
+    .orb2 { width: 130px; height: 130px; background: #fde047; bottom: 50px; left: -50px; }
+
+    .stage-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      justify-content: space-between;
+    }
+
+    /* Hook Header */
+    .hook-banner {
+      background: linear-gradient(135deg, #e11d48, #f97316);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 10px 12px;
+      text-align: center;
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.25);
+    }
+    .hook-th {
+      font-size: 1.08rem;
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: 0.2px;
+    }
+    .hook-mm {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fef08a;
+      margin-top: 2px;
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #475569;
+    }
+    .q-badge {
+      background: #ffffff;
+      color: #0f172a;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 2px solid #fb923c;
+      font-weight: 900;
+    }
+    .speak-pill {
+      background: #0284c7;
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .speak-pill.on { opacity: 1; animation: pulseSoft 0.9s infinite; }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* Giant White Question Card */
+    .q-card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 18px 14px;
+      text-align: center;
+      border: 3px solid #f59e0b;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .q-main {
+      font-size: 2.05rem;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .q-main.is-mm {
+      font-size: 2.2rem;
+      line-height: 1.45;
+    }
+    .q-sub {
+      margin-top: 8px;
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    /* Countdown Pill */
+    .countdown-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 54px;
+    }
+    .timer-bubble {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 145px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fde047;
+      font-size: 1.35rem;
+      font-weight: 900;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .timer-bubble.tick { animation: bounceTick 0.35s ease; }
+    .timer-bubble.reveal {
+      background: #16a34a;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(22, 163, 74, 0.35);
+    }
+    @keyframes bounceTick {
+      0% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    /* 3 Giant Choice Cards */
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .choice-item {
+      background: #ffffff;
+      border: 3px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+      transition: all 0.28s ease;
+    }
+    .choice-letter {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 1.05rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .choice-text {
+      flex: 1;
+      font-size: 1.22rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.35;
+    }
+    .choice-pron {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .choice-item.correct {
+      background: #16a34a;
+      border-color: #15803d;
+      transform: scale(1.035);
+      box-shadow: 0 10px 24px rgba(22, 163, 74, 0.35);
+    }
+    .choice-item.correct .choice-letter {
+      background: #ffffff;
+      color: #15803d;
+    }
+    .choice-item.correct .choice-text,
+    .choice-item.correct .choice-pron {
+      color: #ffffff;
+    }
+    .choice-item.dimmed {
+      opacity: 0.35;
+      transform: scale(0.97);
+    }
+
+    /* Bottom Engagement Footer */
+    .cta-footer {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #fda4af;
+      border-radius: 14px;
+      padding: 8px 10px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #9f1239;
+      line-height: 1.35;
+    }
+
+    /* End Card Overlay */
+    .end-card {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: linear-gradient(160deg, #fff1f2 0%, #fef3c7 55%, #e0f2fe 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      animation: popIn 0.35s ease;
+    }
+    .end-card.hidden { display: none; }
+    .end-trophy { font-size: 4.2rem; margin-bottom: 10px; animation: pulseSoft 1.1s infinite; }
+    .end-title { font-size: 1.65rem; font-weight: 900; color: #be123c; margin: 0 0 8px; }
+    .end-mm { font-size: 1.35rem; font-weight: 800; color: #0f172a; margin: 0 0 16px; }
+    .end-follow {
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+
+    /* Confetti Canvas inside stage */
+    #confetti {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Floating Capture Controls (only in capture mode, auto-hides while playing!) */
+    .capture-hud {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 50;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 8px;
+      border-radius: 14px;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    body.capture-mode .capture-hud { display: flex; }
+    body.capture-mode.is-playing .capture-hud { opacity: 0.15; }
+    body.capture-mode.is-playing .capture-hud:hover { opacity: 1; }
+
+    .hud-btn {
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: none;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    @media (max-width: 860px) {
+      .studio { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="capture-hud">
+    <button class="hud-btn" style="background:#16a34a;color:#fff;" onclick="startAutoReel()">▶ เริ่มเล่น</button>
+    <button class="hud-btn" style="background:#dc2626;color:#fff;" onclick="stopAutoReel()">⏹ หยุด</button>
+    <button class="hud-btn" style="background:#f1f5f9;color:#0f172a;" onclick="toggleCaptureMode(false)">✖ ออกจากเต็มจอ</button>
+  </div>
+
+  <div class="studio">
+    <!-- LEFT: Studio Settings -->
+    <div class="controls-panel">
+      <div class="panel-head">
+        <h1>🎬 สตูดิโออัดคลิป Reels 9:16</h1>
+        <a href="./vocab.html" class="back-link">⬅ กลับหน้าเกมส์</a>
+      </div>
+
+      <div class="field">
+        <label>1. โหมดผู้ชม (ทิศทางคำถาม)</label>
+        <div class="pill-row">
+          <button class="opt-btn active" id="dir-th2mm" onclick="setDir('th2mm')">🇲🇲 คนพม่าทายภาษาไทย</button>
+          <button class="opt-btn" id="dir-mm2th" onclick="setDir('mm2th')">🇹🇭 คนไทยทายภาษาพม่า</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>2. เลือกหมวดคำศัพท์ (277 คำ)</label>
+        <select id="catSelect" onchange="buildDeck()"></select>
+      </div>
+
+      <div class="field">
+        <label>3. เลือกธีมสีสว่างสดใส (สะดุดตา ไม่มืด!)</label>
+        <div class="pill-row">
+          <button class="theme-btn th-sun active" id="th-sun" onclick="setTheme('sun')">☀️ ซันไชน์</button>
+          <button class="theme-btn th-pink" id="th-pink" onclick="setTheme('pink')">🌸 ชมพูสดใส</button>
+          <button class="theme-btn th-mint" id="th-mint" onclick="setTheme('mint')">🩵 ฟ้ามิ้นต์</button>
+          <button class="theme-btn th-lav" id="th-lav" onclick="setTheme('lav')">🪻 ลาเวนเดอร์</button>
+        </div>
+      </div>
+
+      <div class="btn-row-2">
+        <div class="field">
+          <label>4. จำนวนข้อต่อคลิป</label>
+          <select id="countSelect" onchange="buildDeck()">
+            <option value="1">1 ข้อ (~10 วิ)</option>
+            <option value="2">2 ข้อ (~20 วิ)</option>
+            <option value="3" selected>3 ข้อ (~30 วิ แนะนำ!)</option>
+            <option value="5">5 ข้อ (~50 วิ)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>5. เวลานับถอยหลัง</label>
+          <select id="secSelect">
+            <option value="3" selected>3 วินาที (กำลังดี!)</option>
+            <option value="4">4 วินาที</option>
+            <option value="5">5 วินาที</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>6. ข้อความพาดหัวดึงดูดด้านบนคลิป (Hook)</label>
+        <input type="text" id="hookInputTh" value="🎯 ตอบได้ไหม? คำนี้แปลว่าอะไร!" oninput="updateHookPreview()" />
+      </div>
+
+      <button class="btn-primary" id="btnPlay" onclick="startAutoReel()">
+        ▶️ เริ่มเล่นอัตโนมัติ (เสียงไทย+พม่า + นับ 3..2..1 + เฉลย!)
+      </button>
+      <div class="btn-row-2">
+        <button class="btn-secondary" onclick="toggleCaptureMode(true)">🖥️ เปิดเต็มจอ 9:16 (สำหรับอัดหน้าจอ)</button>
+        <button class="btn-secondary" onclick="buildDeck()">🎲 สุ่มชุดคำศัพท์ใหม่</button>
+      </div>
+
+      <div class="queue-preview" id="queuePreview"></div>
+
+      <div class="tip-box">
+        <strong>💡 วิธีอัดคลิปให้ปัง (ดูเฉลี่ย 10+ วินาที):</strong><br/>
+        1. กดปุ่ม <strong>"🖥️ เปิดเต็มจอ 9:16"</strong> → เปิด <strong>Snipping Tool (โหมดวิดีโอ + เปิดเสียงระบบ)</strong> ตีกรอบพอดีการ์ดแนวตั้ง 9:16<br/>
+        2. กดอัดใน Snipping Tool แล้วคลิก <strong>"▶ เริ่มเล่น"</strong> มุมขวาบน — เสียงโจทย์จะดังทันทีที่วินาทีแรก นับ 3..2..1 แล้วเฉลยพร้อมพลุและเสียงไทย–พม่าอัตโนมัติ!
+      </div>
+    </div>
+
+    <!-- RIGHT: 9:16 Bright Reels Stage -->
+    <div class="stage-wrap">
+      <div class="reels-stage theme-sun" id="reelsStage">
+        <div class="bg-orb orb1"></div>
+        <div class="bg-orb orb2"></div>
+        <canvas id="confetti"></canvas>
+
+        <div class="stage-content">
+          <div>
+            <div class="hook-banner">
+              <div class="hook-th" id="hookTh">🎯 ตอบได้ไหม? คำนี้แปลว่าอะไร!</div>
+              <div class="hook-mm mm" id="hookMm">ဒီထိုင်းစကား ဘာအဓိပ္ပာယ်လဲ?</div>
+            </div>
+            <div class="top-meta">
+              <span class="q-badge" id="qProgress">ข้อ 1 / 3</span>
+              <span class="speak-pill" id="speakPill">🔊 กำลังอ่านเสียง...</span>
+            </div>
+          </div>
+
+          <div class="q-card" id="qCard">
+            <div class="q-main" id="qMain">ขอให้ปลอดภัยจากอันตรายทั้งปวง</div>
+            <div class="q-sub mm" id="qSub">🗣️ ခေါဟိုက် ပလော့တ်ဖိုင်း...</div>
+          </div>
+
+          <div class="countdown-wrap">
+            <div class="timer-bubble" id="timerBubble">⏱️ พร้อมเริ่ม</div>
+          </div>
+
+          <div class="choices" id="choicesBox"></div>
+
+          <div class="cta-footer" id="ctaFooter">
+            💬 ตอบถูกไหม? พิมพ์ <strong>1</strong> ถ้าถูก / พิมพ์ <strong>2</strong> ถ้าเพิ่งรู้!<br/>
+            <span class="mm">မှန်ရင် 1 ရေးပါ • အသစ်သိရင် 2 ရေးပါ</span>
+          </div>
+        </div>
+
+        <div class="end-card hidden" id="endCard">
+          <div class="end-trophy">🏆</div>
+          <div class="end-title">ตอบถูกกี่ข้อ? คอมเมนต์บอกหน่อย!</div>
+          <div class="end-mm mm">ဘယ်နှစ်ခု မှန်လဲ? Comment မှာ ရေးခဲ့ပါ</div>
+          <div class="end-follow">❤️ กดติดตามเพจไว้ฝึกทุกวันนะ! (Follow)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./data/reels-vocab.js"></script>
+  <script>
+    const CATEGORIES = window.REELS_CATEGORIES || [];
+    const VOCAB = window.REELS_VOCAB || [];
+
+    let direction = "th2mm"; // "th2mm" (คนพม่าทายภาษาไทย) | "mm2th" (คนไทยทายภาษาพม่า)
+    let theme = "sun";
+    let deck = [];
+    let currentIdx = 0;
+    let isPlaying = false;
+    let runToken = 0;
+    let currentAudio = null;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(freq, dur, type = "sine", vol = 0.22) {
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch {}
+    }
+
+    function sfxTick() { playTone(880, 0.11, "triangle", 0.24); }
+    function sfxCorrect() {
+      playTone(587.3, 0.12, "triangle", 0.25);
+      setTimeout(() => playTone(880, 0.14, "triangle", 0.25), 90);
+      setTimeout(() => playTone(1174.6, 0.28, "sine", 0.28), 180);
+    }
+
+    function speakTTS(lang, text, rate = 1.0) {
+      return new Promise(async (resolve) => {
+        const pill = document.getElementById("speakPill");
+        pill.classList.add("on");
+        const finish = () => { pill.classList.remove("on"); resolve(); };
+        if (!text) return finish();
+
+        const apiLang = lang === "th" ? "th" : "my";
+        try {
+          const res = await fetch(`/api/tts?lang=${apiLang}&text=${encodeURIComponent(text)}`);
+          if (!res.ok) throw new Error("tts fail");
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          currentAudio = new Audio(objUrl);
+          currentAudio.playbackRate = rate;
+          currentAudio.onended = () => { URL.revokeObjectURL(objUrl); currentAudio = null; finish(); };
+          currentAudio.onerror = () => { URL.revokeObjectURL(objUrl); currentAudio = null; fallbackSpeech(lang, text, rate, finish); };
+          await currentAudio.play();
+        } catch {
+          fallbackSpeech(lang, text, rate, finish);
+        }
+      });
+    }
+
+    function fallbackSpeech(lang, text, rate, cb) {
+      if (!("speechSynthesis" in window)) return cb();
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang === "th" ? "th-TH" : "my-MM";
+        u.rate = rate;
+        u.onend = cb;
+        u.onerror = cb;
+        window.speechSynthesis.speak(u);
+      } catch { cb(); }
+    }
+
+    function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function initCategories() {
+      const sel = document.getElementById("catSelect");
+      const opts = [
+        `<option value="blessing" selected>🎉 บทคำอวยพร (10 ประโยค)</option>`,
+        `<option value="all">🎲 สุ่มทุกหมวด (${VOCAB.length} คำ)</option>`,
+        ...CATEGORIES.filter((c) => c.id !== "blessing").map((c) => {
+          const cnt = VOCAB.filter((v) => v.cat === c.id).length;
+          return `<option value="${c.id}">${c.name} (${cnt})</option>`;
+        }),
+      ];
+      sel.innerHTML = opts.join("");
+    }
+
+    function setDir(d) {
+      direction = d;
+      document.getElementById("dir-th2mm").classList.toggle("active", d === "th2mm");
+      document.getElementById("dir-mm2th").classList.toggle("active", d === "mm2th");
+      if (d === "th2mm") {
+        document.getElementById("hookInputTh").value = "🎯 ตอบได้ไหม? คำไทยนี้แปลว่าอะไร!";
+        document.getElementById("hookMm").textContent = "ဒီထိုင်းစကား ဘာအဓိပ္ပာယ်လဲ?";
+      } else {
+        document.getElementById("hookInputTh").value = "🎯 ทายคำพม่า 3 วิ! คำนี้แปลว่าอะไร?";
+        document.getElementById("hookMm").textContent = "မြန်မာစကား ၃ စက္ကန့် စမ်းသပ်မယ်!";
+      }
+      updateHookPreview();
+      buildDeck();
+    }
+
+    function setTheme(t) {
+      theme = t;
+      ["sun", "pink", "mint", "lav"].forEach((k) => {
+        document.getElementById("th-" + k).classList.toggle("active", k === t);
+      });
+      const st = document.getElementById("reelsStage");
+      st.className = `reels-stage theme-${t}`;
+    }
+
+    function updateHookPreview() {
+      document.getElementById("hookTh").textContent = document.getElementById("hookInputTh").value || "🎯 ตอบได้ไหม?";
+    }
+
+    function buildDeck() {
+      stopAutoReel();
+      const cat = document.getElementById("catSelect").value;
+      const count = Number(document.getElementById("countSelect").value || 3);
+      const pool = cat === "all" ? VOCAB : VOCAB.filter((v) => v.cat === cat);
+      const chosen = shuffle(pool).slice(0, Math.min(count, pool.length));
+
+      deck = chosen.map((item) => {
+        const distractPool = shuffle((pool.length >= 4 ? pool : VOCAB).filter((x) => x.th !== item.th && x.mm !== item.mm)).slice(0, 2);
+        const options = shuffle([item, ...distractPool]);
+        return { item, options };
+      });
+
+      currentIdx = 0;
+      renderQuestion(0, false);
+      renderQueuePreview();
+    }
+
+    function renderQueuePreview() {
+      const box = document.getElementById("queuePreview");
+      box.innerHTML = `<div style="font-weight:800;margin-bottom:4px;color:#0f172a;">📋 คำถามที่จะเล่นในคลิปนี้ (${deck.length} ข้อ):</div>` +
+        deck.map((q, i) => `<div class="queue-item"><span>${i + 1}. <strong>${q.item.th}</strong></span><span class="mm" style="color:#0f766e;">${q.item.mm}</span></div>`).join("");
+    }
+
+    function renderQuestion(idx, revealed) {
+      document.getElementById("endCard").classList.add("hidden");
+      const q = deck[idx];
+      if (!q) return;
+      document.getElementById("qProgress").textContent = `ข้อ ${idx + 1} / ${deck.length}`;
+
+      const qMain = document.getElementById("qMain");
+      const qSub = document.getElementById("qSub");
+      const qCard = document.getElementById("qCard");
+      qCard.style.animation = "none";
+      void qCard.offsetWidth;
+      qCard.style.animation = "popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1)";
+
+      if (direction === "th2mm") {
+        qMain.className = "q-main";
+        qMain.textContent = q.item.th;
+        qSub.className = "q-sub mm";
+        qSub.textContent = q.item.thMm ? `🗣️ ${q.item.thMm}` : "🎧 ฟังเสียงภาษาไทยแล้วทาย!";
+      } else {
+        qMain.className = "q-main is-mm mm";
+        qMain.textContent = q.item.mm;
+        qSub.className = "q-sub";
+        qSub.textContent = q.item.pron ? `🗣️ ${q.item.pron}` : "🎧 ฟังเสียงภาษาพม่าแล้วทาย!";
+      }
+
+      const letters = ["A", "B", "C"];
+      const box = document.getElementById("choicesBox");
+      box.innerHTML = q.options.map((opt, i) => {
+        const isCorrect = opt === q.item;
+        const cls = revealed ? (isCorrect ? "choice-item correct" : "choice-item dimmed") : "choice-item";
+        const mainTxt = direction === "th2mm" ? opt.mm : opt.th;
+        const subTxt = direction === "th2mm" ? (opt.pron ? `🗣️ ${opt.pron}` : "") : (opt.thMm ? opt.thMm : "");
+        return `
+          <div class="${cls}">
+            <div class="choice-letter">${revealed && isCorrect ? "✓" : letters[i]}</div>
+            <div style="flex:1; min-width:0;">
+              <div class="choice-text ${direction === "th2mm" ? "mm" : ""}">${mainTxt}</div>
+              ${subTxt ? `<div class="choice-pron ${direction === "mm2th" ? "mm" : ""}">${subTxt}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const tb = document.getElementById("timerBubble");
+      if (!revealed) {
+        tb.className = "timer-bubble";
+        tb.textContent = "⏱️ พร้อมเริ่ม";
+      }
+    }
+
+    function burstConfetti() {
+      const canvas = document.getElementById("confetti");
+      const ctx = canvas.getContext("2d");
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      const colors = ["#e11d48", "#f59e0b", "#16a34a", "#2563eb", "#a855f7", "#ec4899"];
+      const parts = Array.from({ length: 48 }, () => ({
+        x: canvas.width / 2,
+        y: canvas.height * 0.45,
+        vx: (Math.random() - 0.5) * 9,
+        vy: (Math.random() - 0.75) * 10,
+        r: 4 + Math.random() * 5,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        life: 1,
+      }));
+      function step() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        for (const p of parts) {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life -= 0.025;
+          if (p.life > 0) {
+            alive = true;
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.c;
+            ctx.fillRect(p.x, p.y, p.r, p.r * 1.4);
+          }
+        }
+        ctx.globalAlpha = 1;
+        if (alive) requestAnimationFrame(step);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function stopAutoReel() {
+      runToken++;
+      isPlaying = false;
+      document.body.classList.remove("is-playing");
+      if (currentAudio) { try { currentAudio.pause(); } catch {} currentAudio = null; }
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch {} }
+      document.getElementById("speakPill").classList.remove("on");
+      document.getElementById("btnPlay").textContent = "▶️ เริ่มเล่นอัตโนมัติ (เสียงไทย+พม่า + นับ 3..2..1 + เฉลย!)";
+    }
+
+    async function startAutoReel() {
+      if (isPlaying) { stopAutoReel(); return; }
+      if (deck.length === 0) buildDeck();
+      const myToken = ++runToken;
+      isPlaying = true;
+      document.body.classList.add("is-playing");
+      document.getElementById("btnPlay").textContent = "⏹️ หยุดเล่น";
+      const secs = Number(document.getElementById("secSelect").value || 3);
+
+      for (let i = 0; i < deck.length; i++) {
+        if (myToken !== runToken) return;
+        currentIdx = i;
+        renderQuestion(i, false);
+
+        const q = deck[i].item;
+        const tb = document.getElementById("timerBubble");
+        tb.className = "timer-bubble";
+        tb.textContent = "🔊 ฟังโจทย์...";
+
+        // Speak question immediately at 0.0s!
+        if (direction === "th2mm") {
+          await speakTTS("th", q.th, 0.95);
+        } else {
+          await speakTTS("my", q.mm, 0.95);
+        }
+        if (myToken !== runToken) return;
+
+        // Countdown 3.. 2.. 1..
+        for (let s = secs; s >= 1; s--) {
+          if (myToken !== runToken) return;
+          tb.className = "timer-bubble tick";
+          tb.textContent = `⏱️ ${s}`;
+          sfxTick();
+          await sleep(1000);
+        }
+        if (myToken !== runToken) return;
+
+        // Reveal Answer + Confetti + Fanfare!
+        renderQuestion(i, true);
+        tb.className = "timer-bubble reveal";
+        tb.textContent = "✅ เฉลย!";
+        sfxCorrect();
+        burstConfetti();
+        await sleep(350);
+        if (myToken !== runToken) return;
+
+        // Read both answer + question clearly
+        if (direction === "th2mm") {
+          await speakTTS("my", q.mm, 0.95);
+          if (myToken !== runToken) return;
+          await sleep(250);
+          await speakTTS("th", q.th, 0.95);
+        } else {
+          await speakTTS("th", q.th, 0.95);
+          if (myToken !== runToken) return;
+          await sleep(250);
+          await speakTTS("my", q.mm, 0.95);
+        }
+        if (myToken !== runToken) return;
+        await sleep(850);
+      }
+
+      // Show End Card!
+      if (myToken !== runToken) return;
+      document.getElementById("endCard").classList.remove("hidden");
+      sfxCorrect();
+      burstConfetti();
+      await sleep(3500);
+      if (myToken !== runToken) return;
+      stopAutoReel();
+    }
+
+    function toggleCaptureMode(on) {
+      document.body.classList.toggle("capture-mode", on);
+    }
+
+    initCategories();
+    buildDeck();
+  </script>
+</body>
+</html>
