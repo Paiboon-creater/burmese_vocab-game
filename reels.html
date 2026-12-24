@@ -701,8 +701,10 @@
         if (!text) return finish();
 
         const apiLang = lang === "th" ? "th" : "my";
+        const cleanText = String(text || "").replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, "").replace(/\([^)]*\)/g, "").trim();
+        if (!cleanText) return finish();
         try {
-          const res = await fetch(`/api/tts?lang=${apiLang}&text=${encodeURIComponent(text)}`);
+          const res = await fetch(`/api/tts?lang=${apiLang}&text=${encodeURIComponent(cleanText)}`);
           if (!res.ok) throw new Error("tts fail");
           const blob = await res.blob();
           const objUrl = URL.createObjectURL(blob);
@@ -744,9 +746,13 @@
     function initCategories() {
       const sel = document.getElementById("catSelect");
       const opts = [
-        `<option value="blessing" selected>🎉 บทคำอวยพร (10 ประโยค)</option>`,
+        `<option value="viral_mix" selected>🔥 สูตรคลิปไวรัล 3 ข้อ (1 ง่ายมาก → 2 ใช้จริง → 3 แอบหลอก!)</option>`,
+        `<option value="twin_words">🌟 คำแฝดไทย–พม่า (ง่ายจนงง ตอบถูก 100%!)</option>`,
+        `<option value="survival_th">🍜 ประโยคเอาตัวรอดในไทย (ใช้ได้พรุ่งนี้เลย!)</option>`,
+        `<option value="tricky_pairs">🤯 คำที่มักจำสลับกัน (แอบหลอก ชวนคอมเมนต์!)</option>`,
+        `<option value="blessing">🎉 บทคำอวยพร (10 ประโยค)</option>`,
         `<option value="all">🎲 สุ่มทุกหมวด (${VOCAB.length} คำ)</option>`,
-        ...CATEGORIES.filter((c) => c.id !== "blessing").map((c) => {
+        ...CATEGORIES.filter((c) => !["blessing", "twin_words", "survival_th", "tricky_pairs"].includes(c.id)).map((c) => {
           const cnt = VOCAB.filter((v) => v.cat === c.id).length;
           return `<option value="${c.id}">${c.name} (${cnt})</option>`;
         }),
@@ -786,11 +792,23 @@
       stopAutoReel();
       const cat = document.getElementById("catSelect").value;
       const count = Number(document.getElementById("countSelect").value || 3);
-      const pool = cat === "all" ? VOCAB : VOCAB.filter((v) => v.cat === cat);
-      const chosen = shuffle(pool).slice(0, Math.min(count, pool.length));
+      let chosen = [];
+
+      if (cat === "viral_mix") {
+        // สูตรคลิปไวรัล: ข้อ 1 ง่ายแจกแต้ม (คำแฝด) -> ข้อ 2 ใช้จริงทุกวัน -> ข้อ 3 แอบหลอก (ชวนคอมเมนต์!)
+        const p1 = shuffle(VOCAB.filter((v) => v.cat === "twin_words"));
+        const p2 = shuffle(VOCAB.filter((v) => v.cat === "survival_th"));
+        const p3 = shuffle(VOCAB.filter((v) => v.cat === "tricky_pairs"));
+        const seq = [p1[0], p2[0], p3[0], p1[1], p2[1]].filter(Boolean);
+        chosen = seq.slice(0, Math.min(count, seq.length));
+      } else {
+        const pool = cat === "all" ? VOCAB : VOCAB.filter((v) => v.cat === cat);
+        chosen = shuffle(pool).slice(0, Math.min(count, pool.length));
+      }
 
       deck = chosen.map((item) => {
-        const distractPool = shuffle((pool.length >= 4 ? pool : VOCAB).filter((x) => x.th !== item.th && x.mm !== item.mm)).slice(0, 2);
+        const sameCat = VOCAB.filter((x) => x.cat === item.cat && x.th !== item.th && x.mm !== item.mm);
+        const distractPool = shuffle(sameCat.length >= 2 ? sameCat : VOCAB.filter((x) => x.th !== item.th && x.mm !== item.mm)).slice(0, 2);
         const options = shuffle([item, ...distractPool]);
         return { item, options };
       });
