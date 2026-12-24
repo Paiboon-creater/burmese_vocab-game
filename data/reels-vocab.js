@@ -1,4 +1,5 @@
 // Auto-extracted from vocab.html (23 categories, 317 items)
+(function(){
 const CATEGORIES = [
       { id: 'request', name: '🛒 สิ่งของ & การขอสิ่งของ', desc: 'น้ำ, หมวก, กางเกง, ขนมปัง, ลักษณะนาม และประโยคขอ...' },
       { id: 'position', name: '📍 ตำแหน่ง & ทิศทาง', desc: 'ด้านบน, ด้านล่าง, ซ้าย, ขวา, หน้า, หลัง, ใน, นอก' },
@@ -391,3 +392,4 @@ const CATEGORIES = [
     ];
 window.REELS_CATEGORIES = CATEGORIES;
 window.REELS_VOCAB = VOCAB;
+})();
