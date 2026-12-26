@@ -32,6 +32,14 @@
   };
 
   let questionTimerInterval = null;
+  let autoNextLevelTimer = null;
+
+  function stopAutoNextLevel() {
+    if (autoNextLevelTimer) {
+      clearInterval(autoNextLevelTimer);
+      autoNextLevelTimer = null;
+    }
+  }
 
   function getVocab() {
     return Array.isArray(window.BURMESE_VOCAB_2000) ? window.BURMESE_VOCAB_2000 : [];
@@ -185,11 +193,14 @@
     return shuffle([targetWord, ...distractors]).map((w) => ({
       wordId: w.id,
       th: w.th,
+      mm: w.mm,
+      pron: w.pron,
       isCorrect: w.id === targetWord.id,
     }));
   }
 
   function startLevelQuiz(levelNum) {
+    stopAutoNextLevel();
     const levelWords = getLevelWords(levelNum);
     if (levelWords.length === 0) return;
     window.SoundFX.ensureBgm();
@@ -379,6 +390,28 @@
     state.view = "result";
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
+
+    // เมื่อผ่านด่าน (หมดหมวดนี้) ให้เริ่มเล่นด่าน/หมวดถัดไปต่ออัตโนมัติใน 3 วินาที
+    if (qz.mode === "level" && passed && qz.levelNum < TOTAL_LEVELS) {
+      stopAutoNextLevel();
+      let secLeft = 3;
+      const nextLv = qz.levelNum + 1;
+      autoNextLevelTimer = setInterval(() => {
+        if (state.view !== "result" || !state.quiz || state.quiz.levelNum !== qz.levelNum) {
+          stopAutoNextLevel();
+          return;
+        }
+        secLeft -= 1;
+        const lbl = document.getElementById("autoNextCountdown");
+        if (lbl && secLeft > 0) {
+          lbl.textContent = `🚀 กำลังเข้าด่านที่ ${nextLv} ต่ออัตโนมัติใน ${secLeft} วินาที...`;
+        }
+        if (secLeft <= 0) {
+          stopAutoNextLevel();
+          startLevelQuiz(nextLv);
+        }
+      }, 1000);
+    }
   }
 
   async function refreshLeaderboard() {
@@ -790,9 +823,22 @@
             data-action="choose-option"
             data-index="${idx}"
             ${qz.answered ? "disabled" : ""}
+            style="align-items:flex-start; text-align:left;"
           >
-            <span class="option-letter">${letters[idx]}</span>
-            <span>${escapeHtml(opt.th)}</span>
+            <span class="option-letter" style="margin-top:2px;">${letters[idx]}</span>
+            <span style="display:flex; flex-direction:column; gap:2px; flex:1;">
+              <span style="font-size:16px; font-weight:900; line-height:1.3;">${escapeHtml(opt.th)}</span>
+              ${
+                opt.mm
+                  ? `<span class="myanmar-text" style="font-size:15px; font-weight:700; color:#334155;">${escapeHtml(opt.mm)}</span>`
+                  : ""
+              }
+              ${
+                qz.answered && opt.pron
+                  ? `<span style="font-size:12px; font-weight:800; color:#1e40af;">🗣️ อ่านว่า: ${escapeHtml(opt.pron)}</span>`
+                  : ""
+              }
+            </span>
           </button>
         `;
       })
@@ -866,18 +912,12 @@
             <div style="min-width:200px;">
               <div class="question-prompt-label">คำศัพท์ภาษาพม่านี้แปลว่าอะไร?</div>
               <div class="burmese-word-display myanmar-text">${escapeHtml(current.word.mm)}</div>
-              ${
-                qz.answered
-                  ? `
-                    <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                      <div class="pron-reveal-pill" style="margin-top:0;">🗣️ คำอ่าน: ${escapeHtml(current.word.pron)}</div>
-                      <button type="button" class="btn btn-sm btn-sky" data-action="speak-word" data-mm="${escapeHtml(current.word.mm)}" title="กดฟังเสียงออกเสียงภาษาพม่าซ้ำ">
-                        🔊 ฟังเสียงพม่า
-                      </button>
-                    </div>
-                  `
-                  : ""
-              }
+              <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                <div class="pron-reveal-pill" style="margin-top:0;">🗣️ คำอ่าน: ${escapeHtml(current.word.pron)}</div>
+                <button type="button" class="btn btn-sm btn-sky" data-action="speak-word" data-mm="${escapeHtml(current.word.mm)}" title="กดฟังเสียงออกเสียงภาษาพม่า">
+                  🔊 ฟังเสียงพม่า
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1044,6 +1084,11 @@
                 : ""
             }
             ${
+              passed && qz.levelNum < TOTAL_LEVELS
+                ? `<button type="button" class="btn btn-lg btn-coral" data-action="cancel-auto-next">⏸️ พักดูเฉลยก่อน</button>`
+                : ""
+            }
+            ${
               isLevelMode
                 ? `<button type="button" class="btn btn-lg btn-yellow" data-action="play-level" data-level="${qz.levelNum}">🔄 เล่นด่านที่ ${qz.levelNum} อีกครั้ง</button>`
                 : (state.player.mistakes || []).length > 0
@@ -1053,6 +1098,12 @@
             <button type="button" class="btn btn-lg btn-sky" data-action="go-home">🗺️ กลับหน้าแผนที่</button>
             <button type="button" class="btn btn-lg btn-lavender" data-action="open-feedback">💬 แจ้งคำผิด / เสนอแนะ</button>
           </div>
+
+          ${
+            passed && qz.levelNum < TOTAL_LEVELS
+              ? `<div id="autoNextCountdown" style="margin-top:12px; font-size:14px; font-weight:900; color:#15803d;">🚀 กำลังเข้าด่านที่ ${qz.levelNum + 1} ต่ออัตโนมัติใน 3 วินาที...</div>`
+              : ""
+          }
 
           ${missedHtml}
         </div>
@@ -1325,6 +1376,7 @@
 
     if (action === "go-home") {
       stopQuestionTimer();
+      stopAutoNextLevel();
       window.SoundFX.stopSpeech();
       state.speakingAllIndex = -1;
       window.SoundFX.pop();
@@ -1339,7 +1391,14 @@
       const mm = btn.getAttribute("data-mm") || "";
       state.speakingAllIndex = -1;
       window.SoundFX.speakBurmese(mm);
+    } else if (action === "cancel-auto-next") {
+      stopAutoNextLevel();
+      const lbl = document.getElementById("autoNextCountdown");
+      if (lbl) lbl.textContent = "⏸️ หยุดพักดูเฉลยแล้ว — กดปุ่มสีเขียวด้านบนเมื่อพร้อมไปด่านถัดไปครับ";
+      btn.style.display = "none";
+      window.SoundFX.pop();
     } else if (action === "speak-all-result") {
+      stopAutoNextLevel();
       const list = state.quiz && Array.isArray(state.quiz.answeredLog) ? state.quiz.answeredLog : [];
       if (list.length === 0) return;
       const words = list.map((it) => it.word.mm);
