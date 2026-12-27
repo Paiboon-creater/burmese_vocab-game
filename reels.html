@@ -692,17 +692,22 @@
 
   <script src="./data/reels-vocab.js"></script>
   <script src="./data/speaking-lessons-pack.js"></script>
+  <script src="./js/mm-thai-pron.js"></script>
   <script>
     const IMPORTED_DIARY_KEY = "mm_imported_diary_v1";
     const CATEGORIES = [...(window.REELS_CATEGORIES || [])];
     const VOCAB = [...(window.REELS_VOCAB || [])];
+
+    function thaiPron(mm, pron) {
+      if (window.BurmeseThaiPron) return window.BurmeseThaiPron.ensureThaiPron(mm, pron);
+      return pron || "";
+    }
 
     function loadAndMergeDiaryAndLessons() {
       let justImported = false;
       let stored = [];
       try { stored = JSON.parse(localStorage.getItem(IMPORTED_DIARY_KEY) || "[]"); } catch {}
 
-      // Check URL hash #import_diary=...
       try {
         const m = (window.location.hash || "").match(/import_diary=([A-Za-z0-9\-_]+)/);
         if (m) {
@@ -714,16 +719,24 @@
           if (parsed && Array.isArray(parsed.e)) {
             const byId = new Map(stored.map((x) => [x.id, x]));
             parsed.e.forEach((e) => {
+              const words = (e.w || [])
+                .filter((row) => Array.isArray(row) && row[0] && row[1])
+                .map((row, idx) => ({
+                  id: `${e.id || "d"}_w${idx + 1}`,
+                  th: String(row[0]),
+                  mm: String(row[1]),
+                  pron: thaiPron(String(row[1]), String(row[2] || "")),
+                }));
               const items = (e.s || [])
                 .filter((row) => Array.isArray(row) && row[0] && row[1])
                 .map((row, idx) => ({
                   id: `${e.id || "d"}_s${idx + 1}`,
                   th: String(row[0]),
                   mm: String(row[1]),
-                  pron: String(row[2] || ""),
+                  pron: thaiPron(String(row[1]), String(row[2] || "")),
                 }));
-              if (items.length > 0) {
-                byId.set(e.id, { id: e.id, date: e.d || "", title: e.t || "เรียงความประจำวัน", items });
+              if (items.length > 0 || words.length > 0) {
+                byId.set(e.id, { id: e.id, date: e.d || "", title: e.t || "เรียงความประจำวัน", words, items });
               }
             });
             stored = Array.from(byId.values());
@@ -736,25 +749,44 @@
         }
       } catch {}
 
-      // Add imported daily essays to VOCAB under cat "my_diary"
-      const diaryItems = stored.flatMap((e) =>
-        (e.items || []).map((it) => ({ cat: "my_diary", th: it.th, mm: it.mm, pron: it.pron || "", thMm: "" }))
-      );
-      if (diaryItems.length > 0) {
-        VOCAB.push(...diaryItems);
-      }
+      // Add deduplicated word-by-word diary vocabulary
+      const seenDW = new Set();
+      const diaryWords = [];
+      stored.forEach((e) => {
+        (e.words || []).forEach((w) => {
+          const k = (w.mm || "").trim();
+          if (k && !seenDW.has(k)) {
+            seenDW.add(k);
+            diaryWords.push({ cat: "my_diary_words", th: w.th, mm: w.mm, pron: thaiPron(w.mm, w.pron), thMm: "" });
+          }
+        });
+      });
+      if (diaryWords.length > 0) VOCAB.push(...diaryWords);
 
-      // Add all 8 speaking lessons from burmese-speaking-game
+      // Add full diary sentences
+      const diaryItems = stored.flatMap((e) =>
+        (e.items || []).map((it) => ({ cat: "my_diary", th: it.th, mm: it.mm, pron: thaiPron(it.mm, it.pron), thMm: "" }))
+      );
+      if (diaryItems.length > 0) VOCAB.push(...diaryItems);
+
+      // Add all 8 speaking lessons (both word-by-word & sentences!)
       const pack = Array.isArray(window.SPEAKING_LESSONS_PACK) ? window.SPEAKING_LESSONS_PACK : [];
       pack.forEach((ls) => {
+        if (Array.isArray(ls.words) && ls.words.length > 0) {
+          const wCatId = `speak_w_${ls.id}`;
+          CATEGORIES.push({ id: wCatId, name: `🔤 คำศัพท์ ${ls.title}` });
+          ls.words.forEach((w) => {
+            VOCAB.push({ cat: wCatId, th: w.th, mm: w.mm, pron: thaiPron(w.mm, w.pron), thMm: "" });
+          });
+        }
         const catId = `speak_${ls.id}`;
-        CATEGORIES.push({ id: catId, name: `${ls.icon} ${ls.title}` });
+        CATEGORIES.push({ id: catId, name: `${ls.icon} ประโยค ${ls.title}` });
         (ls.items || []).forEach((it) => {
-          VOCAB.push({ cat: catId, th: it.th, mm: it.mm, pron: it.pron || "", thMm: "" });
+          VOCAB.push({ cat: catId, th: it.th, mm: it.mm, pron: thaiPron(it.mm, it.pron), thMm: "" });
         });
       });
 
-      return { diaryCount: diaryItems.length, justImported, pack };
+      return { diaryWordCount: diaryWords.length, diaryCount: diaryItems.length, justImported, pack };
     }
     const EXTRA_PACK = loadAndMergeDiaryAndLessons();
 
@@ -848,11 +880,15 @@
 
     function initCategories() {
       const sel = document.getElementById("catSelect");
-      const diaryOpt = EXTRA_PACK.diaryCount > 0
-        ? [`<option value="my_diary" ${EXTRA_PACK.justImported ? "selected" : ""}>📓 เรียงความประจำวันของฉัน (${EXTRA_PACK.diaryCount} ประโยค)</option>`]
-        : [];
+      const diaryOpts = [];
+      if (EXTRA_PACK.diaryWordCount > 0) {
+        diaryOpts.push(`<option value="my_diary_words" ${EXTRA_PACK.justImported ? "selected" : ""}>🔤 คำศัพท์ทีละคำจากเรียงความของฉัน (${EXTRA_PACK.diaryWordCount} คำ)</option>`);
+      }
+      if (EXTRA_PACK.diaryCount > 0) {
+        diaryOpts.push(`<option value="my_diary" ${EXTRA_PACK.justImported && EXTRA_PACK.diaryWordCount === 0 ? "selected" : ""}>📓 ประโยคจากเรียงความของฉัน (${EXTRA_PACK.diaryCount} ประโยค)</option>`);
+      }
       const opts = [
-        ...diaryOpt,
+        ...diaryOpts,
         `<option value="viral_mix" ${EXTRA_PACK.justImported ? "" : "selected"}>🔥 สูตรคลิปไวรัล 3 ข้อ (1 ง่ายมาก → 2 ใช้จริง → 3 แอบหลอก!)</option>`,
         `<option value="twin_words">🌟 คำแฝดไทย–พม่า (ง่ายจนงง ตอบถูก 100%!)</option>`,
         `<option value="survival_th">🍜 ประโยคเอาตัวรอดในไทย (ใช้ได้พรุ่งนี้เลย!)</option>`,
@@ -961,7 +997,8 @@
         qMain.className = "q-main is-mm mm";
         qMain.textContent = q.item.mm;
         qSub.className = "q-sub";
-        qSub.textContent = q.item.pron ? `🗣️ ${q.item.pron}` : "🎧 ฟังเสียงภาษาพม่าแล้วทาย!";
+        const tp = thaiPron(q.item.mm, q.item.pron);
+        qSub.textContent = tp ? `🗣️ คำอ่าน: ${tp}` : "🎧 ฟังเสียงภาษาพม่าแล้วทาย!";
       }
 
       const letters = ["A", "B", "C"];
@@ -970,7 +1007,8 @@
         const isCorrect = opt === q.item;
         const cls = revealed ? (isCorrect ? "choice-item correct" : "choice-item dimmed") : "choice-item";
         const mainTxt = direction === "th2mm" ? opt.mm : opt.th;
-        const subTxt = direction === "th2mm" ? (opt.pron ? `🗣️ ${opt.pron}` : "") : (opt.thMm ? opt.thMm : "");
+        const optTp = thaiPron(opt.mm, opt.pron);
+        const subTxt = direction === "th2mm" ? (optTp ? `🗣️ ${optTp}` : "") : (opt.thMm ? opt.thMm : (optTp ? `🗣️ ${optTp}` : ""));
         return `
           <div class="${cls}">
             <div class="choice-letter">${revealed && isCorrect ? "✓" : letters[i]}</div>

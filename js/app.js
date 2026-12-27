@@ -35,10 +35,20 @@
     importNotice: "",
   };
 
+  function thaiPron(mm, pron) {
+    if (window.BurmeseThaiPron) return window.BurmeseThaiPron.ensureThaiPron(mm, pron);
+    return pron || "";
+  }
+
   function loadImportedEssays() {
     try {
       const raw = localStorage.getItem(IMPORTED_DIARY_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const list = raw ? JSON.parse(raw) : [];
+      list.forEach((e) => {
+        (e.items || []).forEach((it) => { it.pron = thaiPron(it.mm, it.pron); });
+        (e.words || []).forEach((w) => { w.pron = thaiPron(w.mm, w.pron); });
+      });
+      return list;
     } catch {
       return [];
     }
@@ -68,6 +78,17 @@
           id: String(e.id || "diary_" + Date.now()),
           date: String(e.d || ""),
           title: String(e.t || "เรียงความประจำวัน"),
+          words: Array.isArray(e.w)
+            ? e.w
+                .filter((row) => Array.isArray(row) && row[0] && row[1])
+                .map((row, idx) => ({
+                  id: `${e.id || "d"}_w${idx + 1}`,
+                  th: String(row[0]),
+                  mm: String(row[1]),
+                  pron: thaiPron(String(row[1]), String(row[2] || "")),
+                  cat: `🔤 คำศัพท์: ${String(e.t || "เรียงความประจำวัน")}`,
+                }))
+            : [],
           items: Array.isArray(e.s)
             ? e.s
                 .filter((row) => Array.isArray(row) && row[0] && row[1])
@@ -75,12 +96,12 @@
                   id: `${e.id || "d"}_s${idx + 1}`,
                   th: String(row[0]),
                   mm: String(row[1]),
-                  pron: String(row[2] || ""),
+                  pron: thaiPron(String(row[1]), String(row[2] || "")),
                   cat: `📓 ${String(e.t || "เรียงความประจำวัน")}`,
                 }))
             : [],
         }))
-        .filter((e) => e.items.length > 0);
+        .filter((e) => e.items.length > 0 || e.words.length > 0);
 
       if (incoming.length === 0) return false;
 
@@ -90,8 +111,9 @@
       const merged = Array.from(byId.values());
       saveImportedEssays(merged);
       state.importedEssays = merged;
-      const totalNewSent = incoming.reduce((s, e) => s + e.items.length, 0);
-      state.importNotice = `✅ นำเข้าเรียงความประจำวันสำเร็จ ${incoming.length} เรื่อง (${totalNewSent} ประโยค) พร้อมเล่นทายคำแล้ว!`;
+      const totalNewWords = incoming.reduce((s, e) => s + (e.words ? e.words.length : 0), 0);
+      const totalNewSent = incoming.reduce((s, e) => s + (e.items ? e.items.length : 0), 0);
+      state.importNotice = `✅ นำเข้าเรียงความสำเร็จ ${incoming.length} เรื่อง (แยกคำศัพท์ได้ ${totalNewWords} คำ • ${totalNewSent} ประโยค) พร้อมคำอ่านไทยครบแล้ว!`;
       state.homeTab = "diary";
 
       if (window.history && window.history.replaceState) {
@@ -773,8 +795,24 @@
       tabBodyHtml = worldChips + worldsHtml;
     } else if (state.homeTab === "diary") {
       const imported = state.importedEssays || [];
+      const allDiaryWords = [];
+      const seenDW = new Set();
+      imported.forEach((e) => {
+        (e.words || []).forEach((w) => {
+          const k = (w.mm || "").trim();
+          if (k && !seenDW.has(k)) { seenDW.add(k); allDiaryWords.push(w); }
+        });
+      });
       const allDiaryItems = imported.flatMap((e) => e.items || []);
       const speakingPack = getSpeakingPack();
+      const allPackWords = [];
+      const seenPW = new Set();
+      speakingPack.forEach((ls) => {
+        (ls.words || []).forEach((w) => {
+          const k = (w.mm || "").trim();
+          if (k && !seenPW.has(k)) { seenPW.add(k); allPackWords.push(w); }
+        });
+      });
       const allPackItems = speakingPack.flatMap((ls) => ls.items || []);
 
       tabBodyHtml = `
@@ -789,15 +827,20 @@
         <div class="card card-yellow" style="margin-bottom:14px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
             <div>
-              <h3 style="margin:0; font-size:18px; font-weight:900;">📓 เรียงความประจำวันของฉัน (${imported.length} เรื่อง • ${allDiaryItems.length} ประโยค)</h3>
+              <h3 style="margin:0; font-size:18px; font-weight:900;">📓 เรียงความประจำวันของฉัน (${imported.length} เรื่อง • ${allDiaryWords.length} คำศัพท์ • ${allDiaryItems.length} ประโยค)</h3>
               <p style="margin:3px 0 0; font-size:12.5px; font-weight:700; color:#334155;">
-                เขียนเรียงความในแอพฝึกอ่านทีละประโยค แล้วกดปุ่ม "🐘 ส่งไปเกมส์ทายคำศัพท์หลัก" จะมาโผล่ที่นี่อัตโนมัติครับ!
+                แยกคำศัพท์ทีละคำพร้อมคำอ่านภาษาไทยให้ครบแล้ว! กดเลือกทายทีละคำหรือทายทีละประโยคได้เลย
               </p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${
+                allDiaryWords.length > 0
+                  ? `<button type="button" class="btn btn-mint" data-action="play-diary-words-all">🔤 ทายคำศัพท์ทีละคำ (${allDiaryWords.length} คำ)</button>`
+                  : ""
+              }
+              ${
                 allDiaryItems.length > 0
-                  ? `<button type="button" class="btn btn-mint" data-action="play-diary-all">▶️ ทายเรียงความทั้งหมด (${allDiaryItems.length} ข้อ)</button>`
+                  ? `<button type="button" class="btn btn-yellow" data-action="play-diary-all">📝 ทายทีละประโยค (${allDiaryItems.length} ข้อ)</button>`
                   : ""
               }
               <a href="https://burmese-speaking-game.vercel.app/" target="_blank" class="btn btn-sm btn-sky" style="text-decoration:none;">
@@ -819,10 +862,15 @@
                       <div class="missed-item recap-ok" style="background:#ffffff;">
                         <div>
                           <div style="font-size:15px; font-weight:900; color:#0f172a;">📅 ${escapeHtml(e.date)} — ${escapeHtml(e.title)}</div>
-                          <div style="font-size:12px; font-weight:700; color:#475569;">${e.items.length} ประโยคพร้อมทาย</div>
+                          <div style="font-size:12px; font-weight:700; color:#475569;">🔤 ${(e.words || []).length} คำศัพท์ • 📝 ${(e.items || []).length} ประโยค</div>
                         </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                          <button type="button" class="btn btn-sm btn-mint" data-action="play-diary-one" data-id="${escapeHtml(e.id)}">▶️ ทายเรื่องนี้</button>
+                          ${
+                            (e.words || []).length > 0
+                              ? `<button type="button" class="btn btn-sm btn-mint" data-action="play-diary-words-one" data-id="${escapeHtml(e.id)}">🔤 ทายทีละคำ</button>`
+                              : ""
+                          }
+                          <button type="button" class="btn btn-sm btn-yellow" data-action="play-diary-one" data-id="${escapeHtml(e.id)}">📝 ทายประโยค</button>
                           <button type="button" class="btn btn-sm btn-coral" data-action="delete-diary-one" data-id="${escapeHtml(e.id)}">🗑️</button>
                         </div>
                       </div>
@@ -836,14 +884,19 @@
         <div class="card card-sky">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
             <div>
-              <h3 style="margin:0; font-size:18px; font-weight:900;">📖 บทความจากแอพฝึกอ่านทีละประโยค (${speakingPack.length} บท • ${allPackItems.length} ประโยค)</h3>
+              <h3 style="margin:0; font-size:18px; font-weight:900;">📖 บทความจากแอพฝึกอ่านทีละประโยค (${speakingPack.length} บท • ${allPackWords.length} คำศัพท์)</h3>
               <p style="margin:3px 0 0; font-size:12.5px; font-weight:700; color:#334155;">
-                รวมทุกประโยคจากบทที่ 1–8 พร้อมคำอ่านไทยและเสียงพม่าแท้ เลือกทายทีละบทหรือรวมทั้งหมดได้เลย!
+                แยกคำศัพท์ทีละคำครบทั้ง 8 บท พร้อมคำอ่านภาษาไทยและเสียงพม่าแท้!
               </p>
             </div>
-            <button type="button" class="btn btn-yellow" data-action="play-speaking-all">
-              🚀 ทายรวมทั้ง 8 บท (${allPackItems.length} ข้อ)
-            </button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-mint" data-action="play-speaking-words-all">
+                🔤 ทายคำศัพท์รวม (${allPackWords.length} คำ)
+              </button>
+              <button type="button" class="btn btn-yellow" data-action="play-speaking-all">
+                📝 ทายประโยครวม (${allPackItems.length} ข้อ)
+              </button>
+            </div>
           </div>
           <div style="display:grid; gap:8px;">
             ${speakingPack
@@ -852,11 +905,16 @@
                 <div class="missed-item" style="background:#ffffff;">
                   <div>
                     <div style="font-size:14.5px; font-weight:900; color:#0f172a;">${ls.icon} ${escapeHtml(ls.title)}</div>
-                    <div style="font-size:12px; font-weight:700; color:#475569;">${ls.items.length} ประโยค</div>
+                    <div style="font-size:12px; font-weight:700; color:#475569;">🔤 ${(ls.words || []).length} คำศัพท์ • 📝 ${(ls.items || []).length} ประโยค</div>
                   </div>
-                  <button type="button" class="btn btn-sm btn-mint" data-action="play-speaking-lesson" data-id="${escapeHtml(ls.id)}">
-                    ▶️ ทายบทนี้
-                  </button>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-mint" data-action="play-speaking-words-lesson" data-id="${escapeHtml(ls.id)}">
+                      🔤 ทายคำศัพท์
+                    </button>
+                    <button type="button" class="btn btn-sm btn-yellow" data-action="play-speaking-lesson" data-id="${escapeHtml(ls.id)}">
+                      📝 ทายประโยค
+                    </button>
+                  </div>
                 </div>
               `
               )
@@ -1077,8 +1135,8 @@
             ? `<span class="myanmar-text" style="font-size:21px; font-weight:800; color:#1e293b; line-height:1.35;">${escapeHtml(opt.mm)}</span>`
             : ""
           }
-              ${qz.answered && opt.pron
-            ? `<span style="font-size:16px; font-weight:800; color:#1e40af; line-height:1.3;">🗣️ อ่านว่า: ${escapeHtml(opt.pron)}</span>`
+              ${qz.answered && thaiPron(opt.mm, opt.pron)
+            ? `<span style="font-size:16px; font-weight:800; color:#1e40af; line-height:1.3;">🗣️ อ่านว่า: ${escapeHtml(thaiPron(opt.mm, opt.pron))}</span>`
             : ""
           }
             </span>
@@ -1100,7 +1158,7 @@
             <div class="feedback-title">${feedbackTitle}</div>
             <div class="feedback-detail">
               ความหมาย: <strong>${escapeHtml(current.word.th)}</strong>
-              &nbsp;•&nbsp; คำอ่าน: <strong>${escapeHtml(current.word.pron)}</strong>
+              &nbsp;•&nbsp; คำอ่าน: <strong>${escapeHtml(thaiPron(current.word.mm, current.word.pron))}</strong>
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1156,7 +1214,7 @@
               <div class="question-prompt-label" style="font-size:15px;">คำศัพท์ภาษาพม่านี้แปลว่าอะไร?</div>
               <div class="burmese-word-display myanmar-text" style="font-size:clamp(38px, 7.5vw, 56px);">${escapeHtml(current.word.mm)}</div>
               <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:10px;">
-                <div class="pron-reveal-pill" style="margin-top:0; font-size:19px; padding:7px 16px;">🗣️ คำอ่าน: ${escapeHtml(current.word.pron)}</div>
+                <div class="pron-reveal-pill" style="margin-top:0; font-size:19px; padding:7px 16px;">🗣️ คำอ่าน: ${escapeHtml(thaiPron(current.word.mm, current.word.pron))}</div>
                 <button type="button" class="btn btn-sky" style="font-size:16px; padding:8px 14px;" data-action="speak-word" data-mm="${escapeHtml(current.word.mm)}" title="กดฟังเสียงออกเสียงภาษาพม่า">
                   🔊 ฟังเสียงพม่า
                 </button>
@@ -1708,6 +1766,22 @@
       window.SoundFX.stopSpeech();
       state.speakingAllIndex = -1;
       startMistakeReview();
+    } else if (action === "play-diary-words-all") {
+      const seen = new Set();
+      const allW = [];
+      (state.importedEssays || []).forEach((e) => {
+        (e.words || []).forEach((w) => {
+          const k = (w.mm || "").trim();
+          if (k && !seen.has(k)) { seen.add(k); allW.push(w); }
+        });
+      });
+      startCustomQuiz(`🔤 คำศัพท์จากเรียงความทั้งหมด (${allW.length} คำ)`, allW);
+    } else if (action === "play-diary-words-one") {
+      const id = btn.getAttribute("data-id");
+      const found = (state.importedEssays || []).find((e) => e.id === id);
+      if (found && (found.words || []).length > 0) {
+        startCustomQuiz(`🔤 คำศัพท์: ${found.title}`, found.words);
+      }
     } else if (action === "play-diary-all") {
       const allItems = (state.importedEssays || []).flatMap((e) => e.items || []);
       startCustomQuiz(`📓 เรียงความประจำวันทั้งหมด (${allItems.length} ข้อ)`, allItems);
@@ -1721,6 +1795,22 @@
       state.importedEssays = (state.importedEssays || []).filter((e) => e.id !== id);
       saveImportedEssays(state.importedEssays);
       render();
+    } else if (action === "play-speaking-words-all") {
+      const seen = new Set();
+      const allW = [];
+      getSpeakingPack().forEach((ls) => {
+        (ls.words || []).forEach((w) => {
+          const k = (w.mm || "").trim();
+          if (k && !seen.has(k)) { seen.add(k); allW.push(w); }
+        });
+      });
+      startCustomQuiz(`🔤 คำศัพท์จากบทฝึกอ่านทั้ง 8 บท (${allW.length} คำ)`, allW);
+    } else if (action === "play-speaking-words-lesson") {
+      const id = btn.getAttribute("data-id");
+      const found = getSpeakingPack().find((ls) => ls.id === id);
+      if (found && (found.words || []).length > 0) {
+        startCustomQuiz(`🔤 คำศัพท์: ${found.title}`, found.words);
+      }
     } else if (action === "play-speaking-all") {
       const allItems = getSpeakingPack().flatMap((ls) => ls.items || []);
       startCustomQuiz(`📖 บทความฝึกอ่านทั้ง 8 บท (${allItems.length} ข้อ)`, allItems);
