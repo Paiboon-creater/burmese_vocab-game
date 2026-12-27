@@ -527,6 +527,7 @@
 <body>
   <div class="capture-hud">
     <button class="hud-btn" style="background:#16a34a;color:#fff;" onclick="startAutoReel()">▶ เริ่มเล่น</button>
+    <button class="hud-btn" style="background:#2563eb;color:#fff;" onclick="startNextCategory()">➡ หมวดต่อไป</button>
     <button class="hud-btn" style="background:#dc2626;color:#fff;" onclick="stopAutoReel()">⏹ หยุด</button>
     <button class="hud-btn" style="background:#f1f5f9;color:#0f172a;" onclick="toggleCaptureMode(false)">✖ ออกจากเต็มจอ</button>
   </div>
@@ -566,10 +567,12 @@
         <div class="field">
           <label>4. จำนวนข้อต่อคลิป</label>
           <select id="countSelect" onchange="buildDeck()">
+            <option value="all" selected>🔥 ทั้งหมวด (เล่นต่อเนื่องจนจบหมวด!)</option>
             <option value="1">1 ข้อ (~10 วิ)</option>
             <option value="2">2 ข้อ (~20 วิ)</option>
-            <option value="3" selected>3 ข้อ (~30 วิ แนะนำ!)</option>
+            <option value="3">3 ข้อ (~30 วิ)</option>
             <option value="5">5 ข้อ (~50 วิ)</option>
+            <option value="10">10 ข้อ (~1.5 นาที)</option>
           </select>
         </div>
         <div class="field">
@@ -592,8 +595,9 @@
       </button>
       <div class="btn-row-2">
         <button class="btn-secondary" onclick="toggleCaptureMode(true)">🖥️ เปิดเต็มจอ 9:16 (สำหรับอัดหน้าจอ)</button>
-        <button class="btn-secondary" onclick="buildDeck()">🎲 สุ่มชุดคำศัพท์ใหม่</button>
+        <button class="btn-secondary" onclick="startNextCategory()">➡️ เริ่มหมวดต่อไปทันที</button>
       </div>
+      <button class="btn-secondary" style="margin-top:0;" onclick="buildDeck()">🎲 สุ่มลำดับคำศัพท์ใหม่</button>
 
       <div class="queue-preview" id="queuePreview"></div>
 
@@ -642,9 +646,23 @@
 
         <div class="end-card hidden" id="endCard">
           <div class="end-trophy">🏆</div>
-          <div class="end-title">ตอบถูกกี่ข้อ? คอมเมนต์บอกหน่อย!</div>
+          <div class="end-title" id="endTitle">จบหมวดนี้ครบแล้ว!</div>
           <div class="end-mm mm">ဘယ်နှစ်ခု မှန်လဲ? Comment မှာ ရေးခဲ့ပါ</div>
-          <div class="end-follow">❤️ กดติดตามเพจไว้ฝึกทุกวันนะ! (Follow)</div>
+          <button
+            type="button"
+            id="btnEndNextCat"
+            onclick="startNextCategory()"
+            style="margin-top:6px; border:none; cursor:pointer; font-family:inherit; background:linear-gradient(135deg,#16a34a,#0d9488); color:#fff; padding:13px 22px; border-radius:999px; font-size:1.02rem; font-weight:900; box-shadow:0 8px 20px rgba(22,163,74,0.35); width:100%; max-width:310px;"
+          >
+            ➡️ เริ่มหมวดต่อไปเลย!
+          </button>
+          <button
+            type="button"
+            onclick="buildDeck(); startAutoReel();"
+            style="margin-top:10px; border:2px solid #0f172a; cursor:pointer; font-family:inherit; background:#fff; color:#0f172a; padding:9px 18px; border-radius:999px; font-size:0.9rem; font-weight:800; width:100%; max-width:310px;"
+          >
+            🔄 เล่นหมวดนี้อีกครั้ง
+          </button>
         </div>
       </div>
     </div>
@@ -791,15 +809,23 @@
     function buildDeck() {
       stopAutoReel();
       const cat = document.getElementById("catSelect").value;
-      const count = Number(document.getElementById("countSelect").value || 3);
+      const countRaw = document.getElementById("countSelect").value;
+      const isAll = countRaw === "all";
+      const count = isAll ? 9999 : Number(countRaw || 3);
       let chosen = [];
 
       if (cat === "viral_mix") {
-        // สูตรคลิปไวรัล: ข้อ 1 ง่ายแจกแต้ม (คำแฝด) -> ข้อ 2 ใช้จริงทุกวัน -> ข้อ 3 แอบหลอก (ชวนคอมเมนต์!)
+        // สูตรคลิปไวรัล: ง่ายแจกแต้ม (คำแฝด) -> ใช้จริงทุกวัน -> แอบหลอก (ชวนคอมเมนต์!)
         const p1 = shuffle(VOCAB.filter((v) => v.cat === "twin_words"));
         const p2 = shuffle(VOCAB.filter((v) => v.cat === "survival_th"));
         const p3 = shuffle(VOCAB.filter((v) => v.cat === "tricky_pairs"));
-        const seq = [p1[0], p2[0], p3[0], p1[1], p2[1]].filter(Boolean);
+        const maxLen = Math.max(p1.length, p2.length, p3.length);
+        const seq = [];
+        for (let i = 0; i < maxLen; i++) {
+          if (p1[i]) seq.push(p1[i]);
+          if (p2[i]) seq.push(p2[i]);
+          if (p3[i]) seq.push(p3[i]);
+        }
         chosen = seq.slice(0, Math.min(count, seq.length));
       } else {
         const pool = cat === "all" ? VOCAB : VOCAB.filter((v) => v.cat === cat);
@@ -980,14 +1006,27 @@
         await sleep(850);
       }
 
-      // Show End Card!
+      // Show End Card with Next Category button!
       if (myToken !== runToken) return;
+      const sel = document.getElementById("catSelect");
+      const curLabel = sel.options[sel.selectedIndex]?.textContent || "หมวดนี้";
+      const nextIdx = (sel.selectedIndex + 1) % sel.options.length;
+      const nextLabel = sel.options[nextIdx]?.textContent || "หมวดต่อไป";
+      document.getElementById("endTitle").textContent = `จบครบทั้ง ${deck.length} ข้อแล้ว!`;
+      document.getElementById("btnEndNextCat").textContent = `➡️ เริ่มหมวดต่อไป: ${nextLabel.replace(/\s*\(\d+\)\s*$/, "").slice(0, 26)}`;
       document.getElementById("endCard").classList.remove("hidden");
       sfxCorrect();
       burstConfetti();
-      await sleep(3500);
-      if (myToken !== runToken) return;
       stopAutoReel();
+    }
+
+    function startNextCategory() {
+      stopAutoReel();
+      const sel = document.getElementById("catSelect");
+      if (!sel || sel.options.length === 0) return;
+      sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
+      buildDeck();
+      startAutoReel();
     }
 
     function toggleCaptureMode(on) {
