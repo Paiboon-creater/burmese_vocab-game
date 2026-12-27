@@ -18,9 +18,11 @@
     { world: 10, title: "ด่านที่ 10: การทำงาน เทคโนโลยี และวลีฮิต", icon: "🏆", start: 181, end: 200 },
   ];
 
+  const IMPORTED_DIARY_KEY = "mm_imported_diary_v1";
+
   const state = {
     view: "welcome", // "welcome" | "home" | "quiz" | "result"
-    homeTab: "map", // "map" | "mistakes" | "leaderboard"
+    homeTab: "map", // "map" | "diary" | "mistakes" | "leaderboard"
     player: null,
     leaderboard: { source: "local", rows: [] },
     loadingLeaderboard: false,
@@ -29,7 +31,81 @@
     welcomeAvatar: "🐘",
     worldFilter: 0, // 0 = all worlds
     speakingAllIndex: -1,
+    importedEssays: [],
+    importNotice: "",
   };
+
+  function loadImportedEssays() {
+    try {
+      const raw = localStorage.getItem(IMPORTED_DIARY_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveImportedEssays(list) {
+    try {
+      localStorage.setItem(IMPORTED_DIARY_KEY, JSON.stringify(list || []));
+    } catch {}
+  }
+
+  function checkImportDiaryFromHash() {
+    try {
+      const h = window.location.hash || "";
+      const m = h.match(/import_diary=([A-Za-z0-9\-_]+)/);
+      if (!m) return false;
+      const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const jsonStr = new TextDecoder().decode(bytes);
+      const parsed = JSON.parse(jsonStr);
+      if (!parsed || !Array.isArray(parsed.e)) return false;
+
+      const incoming = parsed.e
+        .map((e) => ({
+          id: String(e.id || "diary_" + Date.now()),
+          date: String(e.d || ""),
+          title: String(e.t || "เรียงความประจำวัน"),
+          items: Array.isArray(e.s)
+            ? e.s
+                .filter((row) => Array.isArray(row) && row[0] && row[1])
+                .map((row, idx) => ({
+                  id: `${e.id || "d"}_s${idx + 1}`,
+                  th: String(row[0]),
+                  mm: String(row[1]),
+                  pron: String(row[2] || ""),
+                  cat: `📓 ${String(e.t || "เรียงความประจำวัน")}`,
+                }))
+            : [],
+        }))
+        .filter((e) => e.items.length > 0);
+
+      if (incoming.length === 0) return false;
+
+      const existing = loadImportedEssays();
+      const byId = new Map(existing.map((x) => [x.id, x]));
+      incoming.forEach((x) => byId.set(x.id, x));
+      const merged = Array.from(byId.values());
+      saveImportedEssays(merged);
+      state.importedEssays = merged;
+      const totalNewSent = incoming.reduce((s, e) => s + e.items.length, 0);
+      state.importNotice = `✅ นำเข้าเรียงความประจำวันสำเร็จ ${incoming.length} เรื่อง (${totalNewSent} ประโยค) พร้อมเล่นทายคำแล้ว!`;
+      state.homeTab = "diary";
+
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function getSpeakingPack() {
+    return Array.isArray(window.SPEAKING_LESSONS_PACK) ? window.SPEAKING_LESSONS_PACK : [];
+  }
 
   let questionTimerInterval = null;
   let autoNextLevelTimer = null;
@@ -213,6 +289,82 @@
       mode: "level",
       levelNum,
       title: `ด่านที่ ${levelNum}`,
+      questions,
+      currentIndex: 0,
+      score: 0,
+      answered: false,
+      timedOut: false,
+      selectedIndex: -1,
+      lastCorrect: false,
+      missedWords: [],
+      answeredLog: [],
+      mascotMood: "happy",
+      newlyUnlocked: false,
+      timeLeftMs: TIME_LIMIT_MS,
+      lastTickSec: 10,
+    };
+    state.view = "quiz";
+    render();
+    startQuestionTimer();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function buildChoicesFromPool(targetWord, customPool) {
+    const fallbackAll = getVocab();
+    const usedThai = new Set([targetWord.th.trim().toLowerCase()]);
+    const distractors = [];
+
+    const primary = shuffle(
+      (customPool || []).filter(
+        (w) => w.id !== targetWord.id && !usedThai.has(w.th.trim().toLowerCase())
+      )
+    );
+    for (const w of primary) {
+      const key = w.th.trim().toLowerCase();
+      if (!usedThai.has(key)) {
+        usedThai.add(key);
+        distractors.push(w);
+        if (distractors.length === 3) break;
+      }
+    }
+
+    if (distractors.length < 3) {
+      for (const w of shuffle(fallbackAll)) {
+        const key = w.th.trim().toLowerCase();
+        if (w.id !== targetWord.id && !usedThai.has(key)) {
+          usedThai.add(key);
+          distractors.push(w);
+          if (distractors.length === 3) break;
+        }
+      }
+    }
+
+    return shuffle([targetWord, ...distractors]).map((w) => ({
+      wordId: w.id,
+      th: w.th,
+      mm: w.mm,
+      pron: w.pron || "",
+      isCorrect: w.id === targetWord.id,
+    }));
+  }
+
+  function startCustomQuiz(title, items) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    stopAutoNextLevel();
+    window.SoundFX.ensureBgm();
+    window.SoundFX.pop();
+
+    const pool = items.slice();
+    const questions = shuffle(pool).map((word) => ({
+      word,
+      options: buildChoicesFromPool(word, pool),
+    }));
+
+    state.quiz = {
+      mode: "custom",
+      levelNum: null,
+      title,
+      customItems: pool,
       questions,
       currentIndex: 0,
       score: 0,
@@ -435,17 +587,16 @@
         </button>
 
         <div class="top-actions">
-          ${
-            state.view !== "welcome"
-              ? `
+          ${state.view !== "welcome"
+        ? `
                 <button class="player-pill" data-action="open-players" type="button" title="สลับผู้เล่นหรือสร้างผู้เล่นใหม่">
                   <span>${escapeHtml(p.avatar)}</span>
                   <span>${escapeHtml(p.name)}</span>
                   <span>▾</span>
                 </button>
               `
-              : ""
-          }
+        : ""
+      }
 
           <button class="btn btn-sm ${bgmOn ? "btn-pink" : ""}" data-action="toggle-bgm" type="button" title="เปิด/ปิดเพลงดนตรีประกอบ (${escapeHtml(bgmInfo.name)})">
             ${bgmOn ? `🎵 เพลง ${bgmInfo.index}/${bgmInfo.total}` : "🎵 ปิดเพลง"}
@@ -500,7 +651,7 @@
           </div>
           <div class="avatar-picker">
             ${window.PlayerStorage.AVATARS.map(
-              (av) => `
+      (av) => `
               <button
                 type="button"
                 class="avatar-option ${av === state.welcomeAvatar ? "selected" : ""}"
@@ -510,7 +661,7 @@
                 ${av}
               </button>
             `
-            ).join("")}
+    ).join("")}
           </div>
 
           <button type="submit" class="btn btn-lg btn-mint" style="width:100%; margin-top:4px;">
@@ -518,26 +669,25 @@
           </button>
         </form>
 
-        ${
-          existingNamed.length > 0
-            ? `
+        ${existingNamed.length > 0
+        ? `
               <div style="margin-top:18px; padding-top:14px; border-top:2px dashed #94a3b8; text-align:left;">
                 <div style="font-size:13px; font-weight:900; margin-bottom:8px;">หรือเลือกเล่นต่อด้วยชื่อเดิมในเครื่อง:</div>
                 <div style="display:flex; flex-wrap:wrap; gap:8px;">
                   ${existingNamed
-                    .map(
-                      (pl) => `
+          .map(
+            (pl) => `
                       <button type="button" class="btn btn-sm btn-sky" data-action="continue-existing-player" data-id="${escapeHtml(pl.id)}">
                         ${escapeHtml(pl.avatar)} ${escapeHtml(pl.name)} (ด่าน ${pl.unlockedLevel})
                       </button>
                     `
-                    )
-                    .join("")}
+          )
+          .join("")}
                 </div>
               </div>
             `
-            : ""
-        }
+        : ""
+      }
       </section>
     `;
   }
@@ -562,12 +712,12 @@
             ทั้งหมด (200 ด่าน)
           </button>
           ${WORLD_THEMES.map(
-            (w) => `
+        (w) => `
             <button type="button" class="btn btn-sm ${state.worldFilter === w.world ? "btn-yellow" : ""}" data-action="filter-world" data-world="${w.world}">
               ${w.icon} ด่าน ${w.start}-${w.end}
             </button>
           `
-          ).join("")}
+      ).join("")}
         </div>
       `;
 
@@ -592,10 +742,10 @@
                 ? "⭐ 10/10"
                 : `✅ ${best}/10`
               : isUnlocked
-              ? best > 0
-                ? `🔓 ${best}/10`
-                : "🔓 เริ่ม"
-              : "🔒 ล็อก";
+                ? best > 0
+                  ? `🔓 ${best}/10`
+                  : "🔓 เริ่ม"
+                : "🔒 ล็อก";
             tiles += `
               <button
                 type="button"
@@ -621,6 +771,99 @@
         .join("");
 
       tabBodyHtml = worldChips + worldsHtml;
+    } else if (state.homeTab === "diary") {
+      const imported = state.importedEssays || [];
+      const allDiaryItems = imported.flatMap((e) => e.items || []);
+      const speakingPack = getSpeakingPack();
+      const allPackItems = speakingPack.flatMap((ls) => ls.items || []);
+
+      tabBodyHtml = `
+        ${
+          state.importNotice
+            ? `<div class="card card-mint" style="padding:12px 14px; margin-bottom:12px; font-weight:900; color:#14532d;">
+                ${escapeHtml(state.importNotice)}
+              </div>`
+            : ""
+        }
+
+        <div class="card card-yellow" style="margin-bottom:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; font-size:18px; font-weight:900;">📓 เรียงความประจำวันของฉัน (${imported.length} เรื่อง • ${allDiaryItems.length} ประโยค)</h3>
+              <p style="margin:3px 0 0; font-size:12.5px; font-weight:700; color:#334155;">
+                เขียนเรียงความในแอพฝึกอ่านทีละประโยค แล้วกดปุ่ม "🐘 ส่งไปเกมส์ทายคำศัพท์หลัก" จะมาโผล่ที่นี่อัตโนมัติครับ!
+              </p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${
+                allDiaryItems.length > 0
+                  ? `<button type="button" class="btn btn-mint" data-action="play-diary-all">▶️ ทายเรียงความทั้งหมด (${allDiaryItems.length} ข้อ)</button>`
+                  : ""
+              }
+              <a href="https://burmese-speaking-game.vercel.app/" target="_blank" class="btn btn-sm btn-sky" style="text-decoration:none;">
+                ✏️ ไปเขียนเรียงความเพิ่ม
+              </a>
+            </div>
+          </div>
+
+          ${
+            imported.length === 0
+              ? `<div style="background:#ffffff; border:2px dashed #94a3b8; border-radius:14px; padding:16px; text-align:center; font-size:13.5px; font-weight:700; color:#475569;">
+                  ยังไม่มีเรียงความประจำวันที่ส่งเข้ามาในเครื่องนี้ครับ<br/>
+                  เปิดแอพ <a href="https://burmese-speaking-game.vercel.app/" target="_blank" style="color:#1d4ed8; font-weight:900;">ฝึกพูดพม่า! → แท็บ 📓 สมุดเรียงความประจำวัน</a> แล้วกดปุ่ม <strong>"🐘 ส่งไปเกมส์ทายคำศัพท์หลัก"</strong> ได้เลย!
+                </div>`
+              : `<div style="display:grid; gap:8px;">
+                  ${imported
+                    .map(
+                      (e) => `
+                      <div class="missed-item recap-ok" style="background:#ffffff;">
+                        <div>
+                          <div style="font-size:15px; font-weight:900; color:#0f172a;">📅 ${escapeHtml(e.date)} — ${escapeHtml(e.title)}</div>
+                          <div style="font-size:12px; font-weight:700; color:#475569;">${e.items.length} ประโยคพร้อมทาย</div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                          <button type="button" class="btn btn-sm btn-mint" data-action="play-diary-one" data-id="${escapeHtml(e.id)}">▶️ ทายเรื่องนี้</button>
+                          <button type="button" class="btn btn-sm btn-coral" data-action="delete-diary-one" data-id="${escapeHtml(e.id)}">🗑️</button>
+                        </div>
+                      </div>
+                    `
+                    )
+                    .join("")}
+                </div>`
+          }
+        </div>
+
+        <div class="card card-sky">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; font-size:18px; font-weight:900;">📖 บทความจากแอพฝึกอ่านทีละประโยค (${speakingPack.length} บท • ${allPackItems.length} ประโยค)</h3>
+              <p style="margin:3px 0 0; font-size:12.5px; font-weight:700; color:#334155;">
+                รวมทุกประโยคจากบทที่ 1–8 พร้อมคำอ่านไทยและเสียงพม่าแท้ เลือกทายทีละบทหรือรวมทั้งหมดได้เลย!
+              </p>
+            </div>
+            <button type="button" class="btn btn-yellow" data-action="play-speaking-all">
+              🚀 ทายรวมทั้ง 8 บท (${allPackItems.length} ข้อ)
+            </button>
+          </div>
+          <div style="display:grid; gap:8px;">
+            ${speakingPack
+              .map(
+                (ls) => `
+                <div class="missed-item" style="background:#ffffff;">
+                  <div>
+                    <div style="font-size:14.5px; font-weight:900; color:#0f172a;">${ls.icon} ${escapeHtml(ls.title)}</div>
+                    <div style="font-size:12px; font-weight:700; color:#475569;">${ls.items.length} ประโยค</div>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-mint" data-action="play-speaking-lesson" data-id="${escapeHtml(ls.id)}">
+                    ▶️ ทายบทนี้
+                  </button>
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
     } else if (state.homeTab === "mistakes") {
       const all = getVocab();
       const byId = new Map(all.map((w) => [w.id, w]));
@@ -652,8 +895,8 @@
             </div>
             <div class="missed-list" style="max-height:380px;">
               ${mistakeItems
-                .map(
-                  (w) => `
+            .map(
+              (w) => `
                   <div class="missed-item">
                     <div style="display:flex; align-items:center; gap:10px;">
                       <button type="button" class="btn btn-sm btn-sky speak-mini-btn" data-action="speak-word" data-mm="${escapeHtml(w.mm)}" title="ฟังเสียงภาษาพม่า">
@@ -670,8 +913,8 @@
                     </div>
                   </div>
                 `
-                )
-                .join("")}
+            )
+            .join("")}
             </div>
           </div>
         `;
@@ -697,16 +940,15 @@
             </div>
           </div>
 
-          ${
-            state.loadingLeaderboard
-              ? `<div style="text-align:center; padding:24px; font-weight:800;">กำลังโหลดกระดานคะแนน...</div>`
-              : lb.rows.length === 0
-              ? `<div style="text-align:center; padding:24px; font-weight:800;">ยังไม่มีข้อมูลผู้เล่น</div>`
-              : lb.rows
-                  .map((row, idx) => {
-                    const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}`;
-                    const isMe = row.id === p.id;
-                    return `
+          ${state.loadingLeaderboard
+          ? `<div style="text-align:center; padding:24px; font-weight:800;">กำลังโหลดกระดานคะแนน...</div>`
+          : lb.rows.length === 0
+            ? `<div style="text-align:center; padding:24px; font-weight:800;">ยังไม่มีข้อมูลผู้เล่น</div>`
+            : lb.rows
+              .map((row, idx) => {
+                const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}`;
+                const isMe = row.id === p.id;
+                return `
                       <div class="rank-row ${isMe ? "is-me" : ""}">
                         <div style="display:flex; align-items:center; gap:10px;">
                           <div class="rank-num">${medal}</div>
@@ -726,9 +968,9 @@
                         </div>
                       </div>
                     `;
-                  })
-                  .join("")
-          }
+              })
+              .join("")
+        }
         </div>
       `;
     }
@@ -752,11 +994,10 @@
               <button type="button" class="btn btn-lg btn-mint" data-action="play-level" data-level="${currentLv}">
                 ▶️ เล่นด่านที่ ${currentLv} เลย!
               </button>
-              ${
-                mistakeCount > 0
-                  ? `<button type="button" class="btn btn-lg btn-pink" data-action="play-review">📝 ทบทวนคำผิด (${mistakeCount})</button>`
-                  : ""
-              }
+              ${mistakeCount > 0
+        ? `<button type="button" class="btn btn-lg btn-pink" data-action="play-review">📝 ทบทวนคำผิด (${mistakeCount})</button>`
+        : ""
+      }
             </div>
           </div>
         </div>
@@ -784,6 +1025,9 @@
       <div class="nav-tabs">
         <button type="button" class="nav-tab ${state.homeTab === "map" ? "active" : ""}" data-action="set-tab" data-tab="map">
           🗺️ แผนที่ 200 ด่าน
+        </button>
+        <button type="button" class="nav-tab ${state.homeTab === "diary" ? "active" : ""}" data-action="set-tab" data-tab="diary">
+          📓 เรียงความ &amp; บทอ่าน (${(state.importedEssays || []).reduce((s, e) => s + (e.items?.length || 0), 0) + getSpeakingPack().reduce((s, l) => s + (l.items?.length || 0), 0)})
         </button>
         <button type="button" class="nav-tab ${state.homeTab === "mistakes" ? "active" : ""}" data-action="set-tab" data-tab="mistakes">
           📝 ทบทวนคำผิด (${mistakeCount})
@@ -829,16 +1073,14 @@
             <span class="option-letter" style="margin-top:4px; font-size:18px;">${letters[idx]}</span>
             <span style="display:flex; flex-direction:column; gap:4px; flex:1;">
               <span style="font-size:22px; font-weight:900; line-height:1.28;">${escapeHtml(opt.th)}</span>
-              ${
-                opt.mm
-                  ? `<span class="myanmar-text" style="font-size:21px; font-weight:800; color:#1e293b; line-height:1.35;">${escapeHtml(opt.mm)}</span>`
-                  : ""
-              }
-              ${
-                qz.answered && opt.pron
-                  ? `<span style="font-size:16px; font-weight:800; color:#1e40af; line-height:1.3;">🗣️ อ่านว่า: ${escapeHtml(opt.pron)}</span>`
-                  : ""
-              }
+              ${opt.mm
+            ? `<span class="myanmar-text" style="font-size:21px; font-weight:800; color:#1e293b; line-height:1.35;">${escapeHtml(opt.mm)}</span>`
+            : ""
+          }
+              ${qz.answered && opt.pron
+            ? `<span style="font-size:16px; font-weight:800; color:#1e40af; line-height:1.3;">🗣️ อ่านว่า: ${escapeHtml(opt.pron)}</span>`
+            : ""
+          }
             </span>
           </button>
         `;
@@ -848,8 +1090,8 @@
     const feedbackTitle = qz.lastCorrect
       ? "✅ เก่งมาก! ตอบถูกต้อง!"
       : qz.timedOut
-      ? "⏰ หมดเวลา 10 วินาทีแล้ว! ลองจำคำนี้ไว้นะ"
-      : "❌ ยังไม่ถูกนะ ลองจำคำนี้ไว้!";
+        ? "⏰ หมดเวลา 10 วินาทีแล้ว! ลองจำคำนี้ไว้นะ"
+        : "❌ ยังไม่ถูกนะ ลองจำคำนี้ไว้!";
 
     const feedbackHtml = qz.answered
       ? `
@@ -929,26 +1171,25 @@
 
         ${feedbackHtml}
 
-        ${
-          qz.answeredLog && qz.answeredLog.length > 0
-            ? `
+        ${qz.answeredLog && qz.answeredLog.length > 0
+        ? `
               <div class="round-recap-box">
                 <div class="round-recap-title">
                   📚 เฉลยคำอ่านและคำแปลที่ผ่านมาในด่านนี้ (${qz.answeredLog.length} / ${total} คำ)
                 </div>
                 <div class="missed-list" style="margin-top:8px; max-height:240px;">
                   ${qz.answeredLog
-                    .slice()
-                    .reverse()
-                    .map((item) => {
-                      const isOk = item.status === "correct";
-                      const badge =
-                        item.status === "correct"
-                          ? "✅ ถูก"
-                          : item.status === "timeout"
-                          ? "⏰ หมดเวลา"
-                          : "❌ ผิด";
-                      return `
+          .slice()
+          .reverse()
+          .map((item) => {
+            const isOk = item.status === "correct";
+            const badge =
+              item.status === "correct"
+                ? "✅ ถูก"
+                : item.status === "timeout"
+                  ? "⏰ หมดเวลา"
+                  : "❌ ผิด";
+            return `
                         <div class="missed-item ${isOk ? "recap-ok" : "recap-bad"}">
                           <div style="display:flex; align-items:center; gap:10px;">
                             <span class="recap-no">#${item.no}</span>
@@ -966,13 +1207,13 @@
                           </div>
                         </div>
                       `;
-                    })
-                    .join("")}
+          })
+          .join("")}
                 </div>
               </div>
             `
-            : ""
-        }
+        : ""
+      }
       </div>
     `;
   }
@@ -994,25 +1235,25 @@
           ? "🎉 เยี่ยมมาก! ทบทวนถูกหมดทุกคำ!"
           : "👏 ทบทวนเสร็จแล้ว!"
         : isPerfect
-        ? qz.newlyUnlocked
-          ? `🎉 สุดยอดเต็ม 10/10! ปลดล็อกด่านที่ ${qz.levelNum + 1} แล้ว!`
-          : `⭐ สุดยอด! ผ่านด่านที่ ${qz.levelNum} เต็ม 10/10!`
-        : passed
-        ? qz.newlyUnlocked
-          ? `🎉 ผ่านด่านที่ ${qz.levelNum} แล้ว! เปิดด่านที่ ${qz.levelNum + 1} ให้เล่นต่อได้เลย!`
-          : `✅ ผ่านด่านที่ ${qz.levelNum} เรียบร้อย!`
-        : `💪 อีกนิดเดียว! ต้องได้อย่างน้อย ${PASS_SCORE}/${total} จึงจะผ่านด่านนี้`;
+          ? qz.newlyUnlocked
+            ? `🎉 สุดยอดเต็ม 10/10! ปลดล็อกด่านที่ ${qz.levelNum + 1} แล้ว!`
+            : `⭐ สุดยอด! ผ่านด่านที่ ${qz.levelNum} เต็ม 10/10!`
+          : passed
+            ? qz.newlyUnlocked
+              ? `🎉 ผ่านด่านที่ ${qz.levelNum} แล้ว! เปิดด่านที่ ${qz.levelNum + 1} ให้เล่นต่อได้เลย!`
+              : `✅ ผ่านด่านที่ ${qz.levelNum} เรียบร้อย!`
+            : `💪 อีกนิดเดียว! ต้องได้อย่างน้อย ${PASS_SCORE}/${total} จึงจะผ่านด่านนี้`;
 
     const subText =
       qz.mode === "review"
         ? `คุณปลดคำที่เคยผิดออกไปได้ ${qz.clearedCount || 0} คำ จาก ${total} คำ`
         : passed
-        ? qz.levelNum < TOTAL_LEVELS
-          ? isPerfect
-            ? `จำคำศัพท์ชุดนี้ได้ครบหมดแล้ว พร้อมลุยด่านที่ ${qz.levelNum + 1} ต่อเลย!`
-            : `ผ่านเกณฑ์ 6/10 แล้ว! ไปลุยด่านที่ ${qz.levelNum + 1} ต่อได้เลย หรือจะเล่นซ้ำเพื่อเก็บ ⭐ 10/10 ก็ได้นะ!`
-          : `คุณพิชิตครบทั้ง 200 ด่าน (2,000 คำ) สุดยอดปรมาจารย์ภาษาพม่า!`
-        : `รอบนี้ได้ ${qz.score}/${total} คะแนน ดูเฉลยคำอ่านด้านล่างแล้วลองใหม่อีกครั้งนะ เอาให้ถึง ${PASS_SCORE}/10 น้องช้างเอาใจช่วย!`;
+          ? qz.levelNum < TOTAL_LEVELS
+            ? isPerfect
+              ? `จำคำศัพท์ชุดนี้ได้ครบหมดแล้ว พร้อมลุยด่านที่ ${qz.levelNum + 1} ต่อเลย!`
+              : `ผ่านเกณฑ์ 6/10 แล้ว! ไปลุยด่านที่ ${qz.levelNum + 1} ต่อได้เลย หรือจะเล่นซ้ำเพื่อเก็บ ⭐ 10/10 ก็ได้นะ!`
+            : `คุณพิชิตครบทั้ง 200 ด่าน (2,000 คำ) สุดยอดปรมาจารย์ภาษาพม่า!`
+          : `รอบนี้ได้ ${qz.score}/${total} คะแนน ดูเฉลยคำอ่านด้านล่างแล้วลองใหม่อีกครั้งนะ เอาให้ถึง ${PASS_SCORE}/10 น้องช้างเอาใจช่วย!`;
 
     const allAnswered = Array.isArray(qz.answeredLog) ? qz.answeredLog : [];
     const isReadingAll = state.speakingAllIndex >= 0;
@@ -1034,16 +1275,16 @@
             </div>
             <div class="missed-list" style="max-height:380px;">
               ${allAnswered
-                .map((item, idx) => {
-                  const isOk = item.status === "correct";
-                  const isNowSpeaking = state.speakingAllIndex === idx;
-                  const badge =
-                    item.status === "correct"
-                      ? "✅ ตอบถูก"
-                      : item.status === "timeout"
-                      ? "⏰ หมดเวลา"
-                      : "❌ ตอบผิด";
-                  return `
+          .map((item, idx) => {
+            const isOk = item.status === "correct";
+            const isNowSpeaking = state.speakingAllIndex === idx;
+            const badge =
+              item.status === "correct"
+                ? "✅ ตอบถูก"
+                : item.status === "timeout"
+                  ? "⏰ หมดเวลา"
+                  : "❌ ตอบผิด";
+            return `
                     <div class="missed-item ${isOk ? "recap-ok" : "recap-bad"} ${isNowSpeaking ? "speaking-now" : ""}">
                       <div style="display:flex; align-items:center; gap:10px;">
                         <span class="recap-no">${item.no}</span>
@@ -1061,8 +1302,8 @@
                       </div>
                     </div>
                   `;
-                })
-                .join("")}
+          })
+          .join("")}
             </div>
           </div>
         `
@@ -1079,32 +1320,30 @@
           <p style="margin:0 0 18px; font-size:14px; font-weight:700; color:#334155;">${subText}</p>
 
           <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:10px;">
-            ${
-              canGoNext
-                ? `<button type="button" class="btn btn-lg btn-mint" data-action="play-level" data-level="${qz.levelNum + 1}">🚀 ไปด่านที่ ${qz.levelNum + 1} เลย!</button>`
-                : ""
-            }
-            ${
-              passed && qz.levelNum < TOTAL_LEVELS
-                ? `<button type="button" class="btn btn-lg btn-coral" data-action="cancel-auto-next">⏸️ พักดูเฉลยก่อน</button>`
-                : ""
-            }
-            ${
-              isLevelMode
-                ? `<button type="button" class="btn btn-lg btn-yellow" data-action="play-level" data-level="${qz.levelNum}">🔄 เล่นด่านที่ ${qz.levelNum} อีกครั้ง</button>`
-                : (state.player.mistakes || []).length > 0
-                ? `<button type="button" class="btn btn-lg btn-pink" data-action="play-review">📝 ทบทวนคำผิดต่อ</button>`
-                : ""
-            }
+            ${canGoNext
+        ? `<button type="button" class="btn btn-lg btn-mint" data-action="play-level" data-level="${qz.levelNum + 1}">🚀 ไปด่านที่ ${qz.levelNum + 1} เลย!</button>`
+        : ""
+      }
+            ${passed && qz.levelNum < TOTAL_LEVELS
+        ? `<button type="button" class="btn btn-lg btn-coral" data-action="cancel-auto-next">⏸️ พักดูเฉลยก่อน</button>`
+        : ""
+      }
+            ${isLevelMode
+        ? `<button type="button" class="btn btn-lg btn-yellow" data-action="play-level" data-level="${qz.levelNum}">🔄 เล่นด่านที่ ${qz.levelNum} อีกครั้ง</button>`
+        : qz.mode === "custom"
+          ? `<button type="button" class="btn btn-lg btn-yellow" data-action="replay-custom">🔄 เล่นชุดนี้อีกครั้ง</button>`
+          : (state.player.mistakes || []).length > 0
+            ? `<button type="button" class="btn btn-lg btn-pink" data-action="play-review">📝 ทบทวนคำผิดต่อ</button>`
+            : ""
+      }
             <button type="button" class="btn btn-lg btn-sky" data-action="go-home">🗺️ กลับหน้าแผนที่</button>
             <button type="button" class="btn btn-lg btn-lavender" data-action="open-feedback">💬 แจ้งคำผิด / เสนอแนะ</button>
           </div>
 
-          ${
-            passed && qz.levelNum < TOTAL_LEVELS
-              ? `<div id="autoNextCountdown" style="margin-top:12px; font-size:14px; font-weight:900; color:#15803d;">🚀 กำลังเข้าด่านที่ ${qz.levelNum + 1} ต่ออัตโนมัติใน 3 วินาที...</div>`
-              : ""
-          }
+          ${passed && qz.levelNum < TOTAL_LEVELS
+        ? `<div id="autoNextCountdown" style="margin-top:12px; font-size:14px; font-weight:900; color:#15803d;">🚀 กำลังเข้าด่านที่ ${qz.levelNum + 1} ต่ออัตโนมัติใน 3 วินาที...</div>`
+        : ""
+      }
 
           ${missedHtml}
         </div>
@@ -1129,8 +1368,8 @@
             <div style="font-size:13px; font-weight:800; margin-bottom:8px;">เลือกผู้เล่นที่มีอยู่:</div>
             <div style="display:grid; gap:8px; margin-bottom:18px;">
               ${players
-                .map(
-                  (pl) => `
+        .map(
+          (pl) => `
                   <div class="rank-row ${pl.id === activeId ? "is-me" : ""}" style="margin:0;">
                     <button type="button" data-action="switch-player" data-id="${escapeHtml(pl.id)}" style="flex:1; background:none; border:none; text-align:left; cursor:pointer; display:flex; align-items:center; gap:10px; font-family:inherit; color:#0f172a;">
                       <span style="font-size:26px;">${escapeHtml(pl.avatar)}</span>
@@ -1139,15 +1378,14 @@
                         <div style="font-size:12px; font-weight:700; color:#475569;">ด่าน ${pl.unlockedLevel} • ผ่าน ${(pl.passedLevels || []).length} ด่าน</div>
                       </div>
                     </button>
-                    ${
-                      players.length > 1
-                        ? `<button type="button" class="btn btn-sm btn-coral" data-action="delete-player" data-id="${escapeHtml(pl.id)}">ลบ</button>`
-                        : ""
-                    }
+                    ${players.length > 1
+              ? `<button type="button" class="btn btn-sm btn-coral" data-action="delete-player" data-id="${escapeHtml(pl.id)}">ลบ</button>`
+              : ""
+            }
                   </div>
                 `
-                )
-                .join("")}
+        )
+        .join("")}
             </div>
 
             <div style="border-top:2px dashed #94a3b8; padding-top:14px;">
@@ -1155,12 +1393,12 @@
               <input id="newPlayerNameInput" class="input-field" type="text" maxlength="24" placeholder="พิมพ์ชื่อเล่น เช่น น้องมิน, พี่บอม..." />
               <div class="avatar-picker" id="avatarPicker">
                 ${window.PlayerStorage.AVATARS.map(
-                  (av) => `
+          (av) => `
                   <button type="button" class="avatar-option ${av === state.selectedAvatar ? "selected" : ""}" data-action="pick-avatar" data-avatar="${av}">
                     ${av}
                   </button>
                 `
-                ).join("")}
+        ).join("")}
               </div>
               <button type="button" class="btn btn-mint" style="width:100%;" data-action="create-player">
                 ✅ สร้างและสลับเป็นผู้เล่นนี้
@@ -1188,11 +1426,11 @@
       .map((item) => {
         const dt = item.created_at
           ? new Date(item.created_at).toLocaleString("th-TH", {
-              day: "2-digit",
-              month: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-            })
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
           : "";
         return `
           <div style="background:#f8fafc; border:2px solid #1e293b; border-radius:12px; padding:9px 11px;">
@@ -1200,11 +1438,10 @@
               <span>👤 ${escapeHtml(item.player_name)} • <span style="background:#fde047; padding:1px 6px; border-radius:999px; border:1px solid #1e293b;">${escapeHtml(item.category)}</span></span>
               <span>${escapeHtml(dt)}</span>
             </div>
-            ${
-              item.word_mm
-                ? `<div style="margin-top:4px; font-size:12px; font-weight:800; color:#1e40af;">${item.level_no ? `ด่าน ${item.level_no} • ` : ""}<span class="myanmar-text">${escapeHtml(item.word_mm)}</span> (${escapeHtml(item.word_th || "-")})</div>`
-                : ""
-            }
+            ${item.word_mm
+            ? `<div style="margin-top:4px; font-size:12px; font-weight:800; color:#1e40af;">${item.level_no ? `ด่าน ${item.level_no} • ` : ""}<span class="myanmar-text">${escapeHtml(item.word_mm)}</span> (${escapeHtml(item.word_th || "-")})</div>`
+            : ""
+          }
             <div style="margin-top:4px; font-size:13px; font-weight:700; color:#0f172a; white-space:pre-wrap;">${escapeHtml(item.message)}</div>
           </div>
         `;
@@ -1224,17 +1461,16 @@
             <button type="button" class="btn btn-sm" data-action="close-modal">✕</button>
           </div>
           <div class="modal-body">
-            ${
-              context && context.word
-                ? `
+            ${context && context.word
+        ? `
                   <div style="background:#fef9c3; border:2px solid #1e293b; border-radius:14px; padding:10px 12px; margin-bottom:12px;">
                     <div style="font-size:11.5px; font-weight:900; color:#334155;">📌 แนบข้อมูลคำศัพท์อัตโนมัติ${context.levelNum ? ` (ด่านที่ ${context.levelNum})` : ""}:</div>
                     <div class="myanmar-text" style="font-size:20px; font-weight:800; margin-top:2px;">${escapeHtml(context.word.mm)}</div>
                     <div style="font-size:12.5px; font-weight:800;">คำแปล: ${escapeHtml(context.word.th)} • คำอ่าน: ${escapeHtml(context.word.pron)}</div>
                   </div>
                 `
-                : ""
-            }
+        : ""
+      }
             <form id="feedbackForm">
               <div style="margin-bottom:10px;">
                 <label style="display:block; font-size:12.5px; font-weight:900; margin-bottom:4px;">หัวข้อที่ต้องการแจ้ง:</label>
@@ -1472,6 +1708,30 @@
       window.SoundFX.stopSpeech();
       state.speakingAllIndex = -1;
       startMistakeReview();
+    } else if (action === "play-diary-all") {
+      const allItems = (state.importedEssays || []).flatMap((e) => e.items || []);
+      startCustomQuiz(`📓 เรียงความประจำวันทั้งหมด (${allItems.length} ข้อ)`, allItems);
+    } else if (action === "play-diary-one") {
+      const id = btn.getAttribute("data-id");
+      const found = (state.importedEssays || []).find((e) => e.id === id);
+      if (found) startCustomQuiz(`📓 ${found.title}`, found.items || []);
+    } else if (action === "delete-diary-one") {
+      const id = btn.getAttribute("data-id");
+      if (!confirm("ต้องการลบเรียงความนี้ออกจากเกมส์ทายคำศัพท์ใช่ไหมครับ?")) return;
+      state.importedEssays = (state.importedEssays || []).filter((e) => e.id !== id);
+      saveImportedEssays(state.importedEssays);
+      render();
+    } else if (action === "play-speaking-all") {
+      const allItems = getSpeakingPack().flatMap((ls) => ls.items || []);
+      startCustomQuiz(`📖 บทความฝึกอ่านทั้ง 8 บท (${allItems.length} ข้อ)`, allItems);
+    } else if (action === "play-speaking-lesson") {
+      const id = btn.getAttribute("data-id");
+      const found = getSpeakingPack().find((ls) => ls.id === id);
+      if (found) startCustomQuiz(`${found.icon} ${found.title}`, found.items || []);
+    } else if (action === "replay-custom") {
+      if (state.quiz && state.quiz.customItems) {
+        startCustomQuiz(state.quiz.title, state.quiz.customItems);
+      }
     } else if (action === "choose-option") {
       const idx = Number(btn.getAttribute("data-index"));
       answerQuestion(idx);
@@ -1561,11 +1821,13 @@
   // Boot: show Welcome / Player Name Entry screen first if player hasn't entered a name yet
   window.addEventListener("DOMContentLoaded", () => {
     state.player = window.PlayerStorage.getActivePlayer();
-    if (!state.player.hasNamed) {
+    state.importedEssays = loadImportedEssays();
+    const justImported = checkImportDiaryFromHash();
+    if (!state.player.hasNamed && !justImported) {
       state.view = "welcome";
     } else {
       state.view = "home";
-      window.PlayerStorage.syncPlayerToCloud(state.player).catch(() => {});
+      window.PlayerStorage.syncPlayerToCloud(state.player).catch(() => { });
     }
     render();
   });

@@ -691,9 +691,72 @@
   </div>
 
   <script src="./data/reels-vocab.js"></script>
+  <script src="./data/speaking-lessons-pack.js"></script>
   <script>
-    const CATEGORIES = window.REELS_CATEGORIES || [];
-    const VOCAB = window.REELS_VOCAB || [];
+    const IMPORTED_DIARY_KEY = "mm_imported_diary_v1";
+    const CATEGORIES = [...(window.REELS_CATEGORIES || [])];
+    const VOCAB = [...(window.REELS_VOCAB || [])];
+
+    function loadAndMergeDiaryAndLessons() {
+      let justImported = false;
+      let stored = [];
+      try { stored = JSON.parse(localStorage.getItem(IMPORTED_DIARY_KEY) || "[]"); } catch {}
+
+      // Check URL hash #import_diary=...
+      try {
+        const m = (window.location.hash || "").match(/import_diary=([A-Za-z0-9\-_]+)/);
+        if (m) {
+          const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const parsed = JSON.parse(new TextDecoder().decode(bytes));
+          if (parsed && Array.isArray(parsed.e)) {
+            const byId = new Map(stored.map((x) => [x.id, x]));
+            parsed.e.forEach((e) => {
+              const items = (e.s || [])
+                .filter((row) => Array.isArray(row) && row[0] && row[1])
+                .map((row, idx) => ({
+                  id: `${e.id || "d"}_s${idx + 1}`,
+                  th: String(row[0]),
+                  mm: String(row[1]),
+                  pron: String(row[2] || ""),
+                }));
+              if (items.length > 0) {
+                byId.set(e.id, { id: e.id, date: e.d || "", title: e.t || "เรียงความประจำวัน", items });
+              }
+            });
+            stored = Array.from(byId.values());
+            localStorage.setItem(IMPORTED_DIARY_KEY, JSON.stringify(stored));
+            justImported = true;
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            }
+          }
+        }
+      } catch {}
+
+      // Add imported daily essays to VOCAB under cat "my_diary"
+      const diaryItems = stored.flatMap((e) =>
+        (e.items || []).map((it) => ({ cat: "my_diary", th: it.th, mm: it.mm, pron: it.pron || "", thMm: "" }))
+      );
+      if (diaryItems.length > 0) {
+        VOCAB.push(...diaryItems);
+      }
+
+      // Add all 8 speaking lessons from burmese-speaking-game
+      const pack = Array.isArray(window.SPEAKING_LESSONS_PACK) ? window.SPEAKING_LESSONS_PACK : [];
+      pack.forEach((ls) => {
+        const catId = `speak_${ls.id}`;
+        CATEGORIES.push({ id: catId, name: `${ls.icon} ${ls.title}` });
+        (ls.items || []).forEach((it) => {
+          VOCAB.push({ cat: catId, th: it.th, mm: it.mm, pron: it.pron || "", thMm: "" });
+        });
+      });
+
+      return { diaryCount: diaryItems.length, justImported, pack };
+    }
+    const EXTRA_PACK = loadAndMergeDiaryAndLessons();
 
     let direction = "th2mm"; // "th2mm" (คนพม่าทายภาษาไทย) | "mm2th" (คนไทยทายภาษาพม่า)
     let theme = "sun";
@@ -785,8 +848,12 @@
 
     function initCategories() {
       const sel = document.getElementById("catSelect");
+      const diaryOpt = EXTRA_PACK.diaryCount > 0
+        ? [`<option value="my_diary" ${EXTRA_PACK.justImported ? "selected" : ""}>📓 เรียงความประจำวันของฉัน (${EXTRA_PACK.diaryCount} ประโยค)</option>`]
+        : [];
       const opts = [
-        `<option value="viral_mix" selected>🔥 สูตรคลิปไวรัล 3 ข้อ (1 ง่ายมาก → 2 ใช้จริง → 3 แอบหลอก!)</option>`,
+        ...diaryOpt,
+        `<option value="viral_mix" ${EXTRA_PACK.justImported ? "" : "selected"}>🔥 สูตรคลิปไวรัล 3 ข้อ (1 ง่ายมาก → 2 ใช้จริง → 3 แอบหลอก!)</option>`,
         `<option value="twin_words">🌟 คำแฝดไทย–พม่า (ง่ายจนงง ตอบถูก 100%!)</option>`,
         `<option value="survival_th">🍜 ประโยคเอาตัวรอดในไทย (ใช้ได้พรุ่งนี้เลย!)</option>`,
         `<option value="tricky_pairs">🤯 คำที่มักจำสลับกัน (แอบหลอก ชวนคอมเมนต์!)</option>`,
