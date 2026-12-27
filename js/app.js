@@ -319,12 +319,9 @@
 
     p.mistakes = Array.from(mistakeSet);
     state.player = window.PlayerStorage.updatePlayer(p);
+    // อ่านออกเสียงภาษาพม่าทันทีในจังหวะที่กดเลือกคำตอบ (ไม่รอ setTimeout เพื่อไม่ให้มือถือบล็อกเสียง)
+    window.SoundFX.speakBurmese(current.word.mm);
     render();
-    setTimeout(() => {
-      if (state.view === "quiz" && state.quiz && state.quiz.answered) {
-        window.SoundFX.speakBurmese(current.word.mm);
-      }
-    }, 280);
   }
 
   function nextQuestion() {
@@ -825,17 +822,17 @@
             ${qz.answered ? "disabled" : ""}
             style="align-items:flex-start; text-align:left;"
           >
-            <span class="option-letter" style="margin-top:2px;">${letters[idx]}</span>
-            <span style="display:flex; flex-direction:column; gap:2px; flex:1;">
-              <span style="font-size:16px; font-weight:900; line-height:1.3;">${escapeHtml(opt.th)}</span>
+            <span class="option-letter" style="margin-top:4px; font-size:18px;">${letters[idx]}</span>
+            <span style="display:flex; flex-direction:column; gap:4px; flex:1;">
+              <span style="font-size:22px; font-weight:900; line-height:1.28;">${escapeHtml(opt.th)}</span>
               ${
                 opt.mm
-                  ? `<span class="myanmar-text" style="font-size:15px; font-weight:700; color:#334155;">${escapeHtml(opt.mm)}</span>`
+                  ? `<span class="myanmar-text" style="font-size:21px; font-weight:800; color:#1e293b; line-height:1.35;">${escapeHtml(opt.mm)}</span>`
                   : ""
               }
               ${
                 qz.answered && opt.pron
-                  ? `<span style="font-size:12px; font-weight:800; color:#1e40af;">🗣️ อ่านว่า: ${escapeHtml(opt.pron)}</span>`
+                  ? `<span style="font-size:16px; font-weight:800; color:#1e40af; line-height:1.3;">🗣️ อ่านว่า: ${escapeHtml(opt.pron)}</span>`
                   : ""
               }
             </span>
@@ -910,11 +907,11 @@
               ${window.MascotUI.renderMascotSVG(qz.mascotMood).replace('class="mascot-svg', 'style="width:82px;height:82px;" class="mascot-svg')}
             </div>
             <div style="min-width:200px;">
-              <div class="question-prompt-label">คำศัพท์ภาษาพม่านี้แปลว่าอะไร?</div>
-              <div class="burmese-word-display myanmar-text">${escapeHtml(current.word.mm)}</div>
-              <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                <div class="pron-reveal-pill" style="margin-top:0;">🗣️ คำอ่าน: ${escapeHtml(current.word.pron)}</div>
-                <button type="button" class="btn btn-sm btn-sky" data-action="speak-word" data-mm="${escapeHtml(current.word.mm)}" title="กดฟังเสียงออกเสียงภาษาพม่า">
+              <div class="question-prompt-label" style="font-size:15px;">คำศัพท์ภาษาพม่านี้แปลว่าอะไร?</div>
+              <div class="burmese-word-display myanmar-text" style="font-size:clamp(38px, 7.5vw, 56px);">${escapeHtml(current.word.mm)}</div>
+              <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                <div class="pron-reveal-pill" style="margin-top:0; font-size:19px; padding:7px 16px;">🗣️ คำอ่าน: ${escapeHtml(current.word.pron)}</div>
+                <button type="button" class="btn btn-sky" style="font-size:16px; padding:8px 14px;" data-action="speak-word" data-mm="${escapeHtml(current.word.mm)}" title="กดฟังเสียงออกเสียงภาษาพม่า">
                   🔊 ฟังเสียงพม่า
                 </button>
               </div>
