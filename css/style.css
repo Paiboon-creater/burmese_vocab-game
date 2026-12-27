@@ -154,6 +154,11 @@ body {
   padding: 14px 14px 48px;
 }
 
+body.is-fullscreen .app-wrapper {
+  max-width: 1240px;
+  padding: 14px 24px 48px;
+}
+
 /* Top Cartoon Navigation Bar */
 .top-bar {
   display: flex;

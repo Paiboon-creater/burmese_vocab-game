@@ -220,6 +220,24 @@
       border: 2px solid #e2e8f0;
     }
 
+    body.capture-mode.pc-wide .reels-stage {
+      width: min(96vw, 1180px);
+      height: min(94vh, 760px);
+      padding: 26px 34px;
+      border-radius: 26px;
+    }
+    body.capture-mode.pc-wide .hook-th { font-size: 1.55rem; }
+    body.capture-mode.pc-wide .hook-mm { font-size: 1.2rem; }
+    body.capture-mode.pc-wide .q-main { font-size: 3.1rem; }
+    body.capture-mode.pc-wide .q-main.is-mm { font-size: 3.3rem; }
+    body.capture-mode.pc-wide .q-sub { font-size: 1.35rem; padding: 6px 18px; }
+    body.capture-mode.pc-wide .timer-bubble { font-size: 1.75rem; padding: 10px 26px; }
+    body.capture-mode.pc-wide .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    body.capture-mode.pc-wide .choice-item { padding: 18px 16px; flex-direction: column; text-align: center; gap: 10px; }
+    body.capture-mode.pc-wide .choice-text { font-size: 1.65rem; }
+    body.capture-mode.pc-wide .choice-pron { font-size: 1.05rem; }
+    body.capture-mode.pc-wide .cta-footer { font-size: 1.05rem; padding: 12px 14px; }
+
     /* Bright Cheerful Themes */
     .reels-stage.theme-sun {
       background: linear-gradient(180deg, #fff7cc 0%, #ffedd5 52%, #fef9c3 100%);
@@ -528,6 +546,7 @@
   <div class="capture-hud">
     <button class="hud-btn" style="background:#16a34a;color:#fff;" onclick="startAutoReel()">▶ เริ่มเล่น</button>
     <button class="hud-btn" style="background:#2563eb;color:#fff;" onclick="startNextCategory()">➡ หมวดต่อไป</button>
+    <button class="hud-btn" style="background:#f59e0b;color:#fff;" id="hudWideBtn" onclick="togglePcWide()">📺 สลับแนวนอน/แนวตั้ง</button>
     <button class="hud-btn" style="background:#dc2626;color:#fff;" onclick="stopAutoReel()">⏹ หยุด</button>
     <button class="hud-btn" style="background:#f1f5f9;color:#0f172a;" onclick="toggleCaptureMode(false)">✖ ออกจากเต็มจอ</button>
   </div>
@@ -594,10 +613,13 @@
         ▶️ เริ่มเล่นอัตโนมัติ (เสียงไทย+พม่า + นับ 3..2..1 + เฉลย!)
       </button>
       <div class="btn-row-2">
-        <button class="btn-secondary" onclick="toggleCaptureMode(true)">🖥️ เปิดเต็มจอ 9:16 (สำหรับอัดหน้าจอ)</button>
-        <button class="btn-secondary" onclick="startNextCategory()">➡️ เริ่มหมวดต่อไปทันที</button>
+        <button class="btn-secondary" onclick="toggleCaptureMode(true, true)">📺 เต็มจอคอม (แนวนอน)</button>
+        <button class="btn-secondary" onclick="toggleCaptureMode(true, false)">📱 เต็มจอ 9:16 (อัด Reels)</button>
       </div>
-      <button class="btn-secondary" style="margin-top:0;" onclick="buildDeck()">🎲 สุ่มลำดับคำศัพท์ใหม่</button>
+      <div class="btn-row-2">
+        <button class="btn-secondary" onclick="startNextCategory()">➡️ เริ่มหมวดต่อไปทันที</button>
+        <button class="btn-secondary" onclick="buildDeck()">🎲 สุ่มลำดับคำศัพท์ใหม่</button>
+      </div>
 
       <div class="queue-preview" id="queuePreview"></div>
 
@@ -1029,9 +1051,32 @@
       startAutoReel();
     }
 
-    function toggleCaptureMode(on) {
+    function toggleCaptureMode(on, wide = false) {
       document.body.classList.toggle("capture-mode", on);
+      document.body.classList.toggle("pc-wide", on && wide);
+      if (on) {
+        const el = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.fullscreenElement) {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      }
     }
+
+    function togglePcWide() {
+      document.body.classList.toggle("pc-wide");
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && document.body.classList.contains("capture-mode")) {
+        document.body.classList.remove("capture-mode", "pc-wide");
+      }
+    });
 
     initCategories();
     buildDeck();

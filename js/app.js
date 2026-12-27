@@ -456,6 +456,10 @@
             ${soundOn ? "🔊 เอฟเฟกต์" : "🔇 ปิดเสียง"}
           </button>
 
+          <button class="btn btn-sm btn-mint" data-action="toggle-fullscreen" type="button" title="เปิด/ปิดโหมดเต็มจอคอม">
+            ${document.fullscreenElement ? "🗗 ย่อจอ" : "⛶ เต็มจอ"}
+          </button>
+
           <button class="btn btn-sm btn-lavender" data-action="open-feedback" type="button" title="แจ้งคำศัพท์ผิด แจ้งปัญหา หรือคอมเม้นต์เสนอแนะ">
             💬 แจ้งปัญหา
           </button>
@@ -1417,6 +1421,15 @@
     } else if (action === "toggle-sound") {
       window.SoundFX.toggle();
       render();
+    } else if (action === "toggle-fullscreen") {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
     } else if (action === "toggle-bgm") {
       window.SoundFX.toggleBgm();
       render();
@@ -1538,6 +1551,11 @@
       e.preventDefault();
       nextQuestion();
     }
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    document.body.classList.toggle("is-fullscreen", Boolean(document.fullscreenElement));
+    render();
   });
 
   // Boot: show Welcome / Player Name Entry screen first if player hasn't entered a name yet
