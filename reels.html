@@ -607,6 +607,10 @@
       <div class="field">
         <label>6. ข้อความพาดหัวดึงดูดด้านบนคลิป (Hook)</label>
         <input type="text" id="hookInputTh" value="🎯 ตอบได้ไหม? คำนี้แปลว่าอะไร!" oninput="updateHookPreview()" />
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="slowRepeatChk" checked style="width:18px;height:18px;accent-color:#16a34a;" />
+          <span>🐢 พูดไทยซ้ำช้าๆ ชัดๆ หลังเฉลย (ช่วยให้คนพม่าฟังทัน!)</span>
+        </label>
       </div>
 
       <button class="btn-primary" id="btnPlay" onclick="startAutoReel()">
@@ -661,8 +665,8 @@
           <div class="choices" id="choicesBox"></div>
 
           <div class="cta-footer" id="ctaFooter">
-            💬 ตอบถูกไหม? พิมพ์ <strong>1</strong> ถ้าถูก / พิมพ์ <strong>2</strong> ถ้าเพิ่งรู้!<br/>
-            <span class="mm">မှန်ရင် 1 ရေးပါ • အသစ်သိရင် 2 ရေးပါ</span>
+            💬 ตอบถูกกี่ข้อ? พิมพ์ <strong>1 / 2 / 3</strong> บอกหน่อย! ❤️<br/>
+            <span class="mm">ဘယ်နှစ်ခု မှန်လဲ? 1 / 2 / 3 ရေးခဲ့ပါ ❤️</span>
           </div>
         </div>
 
@@ -887,15 +891,18 @@
       if (EXTRA_PACK.diaryCount > 0) {
         diaryOpts.push(`<option value="my_diary" ${EXTRA_PACK.justImported && EXTRA_PACK.diaryWordCount === 0 ? "selected" : ""}>📓 ประโยคจากเรียงความของฉัน (${EXTRA_PACK.diaryCount} ประโยค)</option>`);
       }
+      const sitIds = ["sit_711", "sit_factory", "sit_sick", "sit_food", "sit_boss", "sit_travel"];
+      const sitOpts = CATEGORIES.filter((c) => sitIds.includes(c.id)).map((c) => `<option value="${c.id}">${c.name}</option>`);
       const opts = [
         ...diaryOpts,
-        `<option value="viral_mix" ${EXTRA_PACK.justImported ? "" : "selected"}>🔥 สูตรคลิปไวรัล 3 ข้อ (1 ง่ายมาก → 2 ใช้จริง → 3 แอบหลอก!)</option>`,
+        ...sitOpts,
+        `<option value="viral_mix" ${EXTRA_PACK.justImported ? "" : "selected"}>🔥 สูตรคลิปไวรัล (1 ง่ายมาก → 2 ใช้จริง → 3 แอบหลอก!)</option>`,
         `<option value="twin_words">🌟 คำแฝดไทย–พม่า (ง่ายจนงง ตอบถูก 100%!)</option>`,
         `<option value="survival_th">🍜 ประโยคเอาตัวรอดในไทย (ใช้ได้พรุ่งนี้เลย!)</option>`,
         `<option value="tricky_pairs">🤯 คำที่มักจำสลับกัน (แอบหลอก ชวนคอมเมนต์!)</option>`,
         `<option value="blessing">🎉 บทคำอวยพร (10 ประโยค)</option>`,
         `<option value="all">🎲 สุ่มทุกหมวด (${VOCAB.length} คำ)</option>`,
-        ...CATEGORIES.filter((c) => !["blessing", "twin_words", "survival_th", "tricky_pairs"].includes(c.id)).map((c) => {
+        ...CATEGORIES.filter((c) => !["blessing", "twin_words", "survival_th", "tricky_pairs", ...sitIds].includes(c.id)).map((c) => {
           const cnt = VOCAB.filter((v) => v.cat === c.id).length;
           return `<option value="${c.id}">${c.name} (${cnt})</option>`;
         }),
@@ -934,6 +941,16 @@
     function buildDeck() {
       stopAutoReel();
       const cat = document.getElementById("catSelect").value;
+      const catMeta = CATEGORIES.find((c) => c.id === cat);
+      if (catMeta && catMeta.hookTh && direction === "th2mm") {
+        document.getElementById("hookInputTh").value = catMeta.hookTh;
+        document.getElementById("hookMm").textContent = catMeta.hookMm || "ဒီထိုင်းစကား ဘာအဓိပ္ပာယ်လဲ?";
+        updateHookPreview();
+      } else if (direction === "th2mm" && cat === "viral_mix") {
+        document.getElementById("hookInputTh").value = "🎯 อยู่ไทยต้องรู้! คำนี้แปลว่าอะไร?";
+        document.getElementById("hookMm").textContent = "ထိုင်းမှာနေရင် ဒီစကား သိထားပါ!";
+        updateHookPreview();
+      }
       const countRaw = document.getElementById("countSelect").value;
       const isAll = countRaw === "all";
       const count = isAll ? 9999 : Number(countRaw || 3);
@@ -1117,17 +1134,18 @@
         await sleep(350);
         if (myToken !== runToken) return;
 
-        // Read both answer + question clearly
+        // Read both answer + question clearly, plus slow Thai repeat if enabled
+        const wantSlowRepeat = document.getElementById("slowRepeatChk")?.checked !== false;
         if (direction === "th2mm") {
           await speakTTS("my", q.mm, 0.95);
           if (myToken !== runToken) return;
-          await sleep(250);
-          await speakTTS("th", q.th, 0.95);
+          await sleep(220);
+          await speakTTS("th", q.th, wantSlowRepeat ? 0.8 : 0.95);
         } else {
           await speakTTS("th", q.th, 0.95);
           if (myToken !== runToken) return;
-          await sleep(250);
-          await speakTTS("my", q.mm, 0.95);
+          await sleep(220);
+          await speakTTS("my", q.mm, wantSlowRepeat ? 0.8 : 0.95);
         }
         if (myToken !== runToken) return;
         await sleep(850);
