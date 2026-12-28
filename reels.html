@@ -173,13 +173,40 @@
       font-size: 0.82rem;
     }
     .queue-item {
-      padding: 5px 0;
+      padding: 7px 0;
       border-bottom: 1px dashed #cbd5e1;
       display: flex;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      gap: 5px;
     }
     .queue-item:last-child { border-bottom: none; }
+    .queue-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .queue-rec-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mini-btn.rec { background: #fdf2f8; border-color: #ec4899; color: #be185d; }
+    .mini-btn.recording { background: #dc2626; border-color: #991b1b; color: #ffffff; animation: pulseSoft 0.8s infinite; }
+    .mini-btn.play { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .mini-btn.del { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
 
     .tip-box {
       margin-top: 12px;
@@ -557,6 +584,10 @@
       <div class="panel-head">
         <h1>🎬 สตูดิโออัดคลิป Reels 9:16</h1>
         <a href="./vocab.html" class="back-link">⬅ กลับหน้าเกมส์</a>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
 
       <div class="field">
@@ -564,12 +595,24 @@
         <div class="pill-row">
           <button class="opt-btn active" id="dir-th2mm" onclick="setDir('th2mm')">🇲🇲 คนพม่าทายภาษาไทย</button>
           <button class="opt-btn" id="dir-mm2th" onclick="setDir('mm2th')">🇹🇭 คนไทยทายภาษาพม่า</button>
-        </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
 
       <div class="field">
         <label>2. เลือกหมวดคำศัพท์ (317 คำ)</label>
         <select id="catSelect" onchange="buildDeck()"></select>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
 
       <div class="field">
@@ -579,7 +622,15 @@
           <button class="theme-btn th-pink" id="th-pink" onclick="setTheme('pink')">🌸 ชมพูสดใส</button>
           <button class="theme-btn th-mint" id="th-mint" onclick="setTheme('mint')">🩵 ฟ้ามิ้นต์</button>
           <button class="theme-btn th-lav" id="th-lav" onclick="setTheme('lav')">🪻 ลาเวนเดอร์</button>
-        </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
 
       <div class="btn-row-2">
@@ -593,7 +644,11 @@
             <option value="5">5 ข้อ (~50 วิ)</option>
             <option value="10">10 ข้อ (~1.5 นาที)</option>
           </select>
-        </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
         <div class="field">
           <label>5. เวลานับถอยหลัง</label>
           <select id="secSelect">
@@ -601,7 +656,15 @@
             <option value="4">4 วินาที</option>
             <option value="5">5 วินาที</option>
           </select>
-        </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
 
       <div class="field">
@@ -611,6 +674,10 @@
           <input type="checkbox" id="slowRepeatChk" checked style="width:18px;height:18px;accent-color:#16a34a;" />
           <span>🐢 พูดไทยซ้ำช้าๆ ชัดๆ หลังเฉลย (ช่วยให้คนพม่าฟังทัน!)</span>
         </label>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
 
       <button class="btn-primary" id="btnPlay" onclick="startAutoReel()">
@@ -619,10 +686,18 @@
       <div class="btn-row-2">
         <button class="btn-secondary" onclick="toggleCaptureMode(true, true)">📺 เต็มจอคอม (แนวนอน)</button>
         <button class="btn-secondary" onclick="toggleCaptureMode(true, false)">📱 เต็มจอ 9:16 (อัด Reels)</button>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
       <div class="btn-row-2">
         <button class="btn-secondary" onclick="startNextCategory()">➡️ เริ่มหมวดต่อไปทันที</button>
         <button class="btn-secondary" onclick="buildDeck()">🎲 สุ่มลำดับคำศัพท์ใหม่</button>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
 
       <div class="queue-preview" id="queuePreview"></div>
@@ -631,6 +706,10 @@
         <strong>💡 วิธีอัดคลิปให้ปัง (ดูเฉลี่ย 10+ วินาที):</strong><br/>
         1. กดปุ่ม <strong>"🖥️ เปิดเต็มจอ 9:16"</strong> → เปิด <strong>Snipping Tool (โหมดวิดีโอ + เปิดเสียงระบบ)</strong> ตีกรอบพอดีการ์ดแนวตั้ง 9:16<br/>
         2. กดอัดใน Snipping Tool แล้วคลิก <strong>"▶ เริ่มเล่น"</strong> มุมขวาบน — เสียงโจทย์จะดังทันทีที่วินาทีแรก นับ 3..2..1 แล้วเฉลยพร้อมพลุและเสียงไทย–พม่าอัตโนมัติ!
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
     </div>
 
@@ -646,29 +725,57 @@
             <div class="hook-banner">
               <div class="hook-th" id="hookTh">🎯 ตอบได้ไหม? คำนี้แปลว่าอะไร!</div>
               <div class="hook-mm mm" id="hookMm">ဒီထိုင်းစကား ဘာအဓိပ္ပာယ်လဲ?</div>
-            </div>
+              <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
             <div class="top-meta">
               <span class="q-badge" id="qProgress">ข้อ 1 / 3</span>
               <span class="speak-pill" id="speakPill">🔊 กำลังอ่านเสียง...</span>
-            </div>
-          </div>
+              <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
 
           <div class="q-card" id="qCard">
             <div class="q-main" id="qMain">ขอให้ปลอดภัยจากอันตรายทั้งปวง</div>
             <div class="q-sub mm" id="qSub">🗣️ ခေါဟိုက် ပလော့တ်ဖိုင်း...</div>
-          </div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
 
           <div class="countdown-wrap">
             <div class="timer-bubble" id="timerBubble">⏱️ พร้อมเริ่ม</div>
-          </div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
 
           <div class="choices" id="choicesBox"></div>
 
           <div class="cta-footer" id="ctaFooter">
             💬 ตอบถูกกี่ข้อ? พิมพ์ <strong>1 / 2 / 3</strong> บอกหน่อย! ❤️<br/>
             <span class="mm">ဘယ်နှစ်ခု မှန်လဲ? 1 / 2 / 3 ရေးခဲ့ပါ ❤️</span>
-          </div>
-        </div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
 
         <div class="end-card hidden" id="endCard">
           <div class="end-trophy">🏆</div>
@@ -689,7 +796,15 @@
           >
             🔄 เล่นหมวดนี้อีกครั้ง
           </button>
-        </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
       </div>
     </div>
   </div>
@@ -803,6 +918,163 @@
     let currentAudio = null;
     let audioCtx = null;
 
+    // ==================== My Voice Recorder (IndexedDB) ====================
+    const VOICE_DB = "reels_my_voice_v1";
+    const VOICE_STORE = "clips";
+    let myVoiceMap = {}; // { [cleanTh]: dataUrl }
+    let activeRecIdx = -1;
+    let activeRecorder = null;
+    let activeMicStream = null;
+    let voiceDbPromise = null;
+
+    function openVoiceDB() {
+      if (voiceDbPromise) return voiceDbPromise;
+      voiceDbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(VOICE_DB, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(VOICE_STORE)) {
+            db.createObjectStore(VOICE_STORE, { keyPath: "key" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return voiceDbPromise;
+    }
+
+    function voiceKey(thText) {
+      return String(thText || "")
+        .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, "")
+        .trim();
+    }
+
+    async function loadMyVoices() {
+      try {
+        const db = await openVoiceDB();
+        const rows = await new Promise((resolve, reject) => {
+          const tx = db.transaction(VOICE_STORE, "readonly");
+          const req = tx.objectStore(VOICE_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+        myVoiceMap = {};
+        rows.forEach((r) => { if (r && r.key && r.dataUrl) myVoiceMap[r.key] = r.dataUrl; });
+        renderQueuePreview();
+      } catch {}
+    }
+
+    async function saveMyVoice(key, blob) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      const db = await openVoiceDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(VOICE_STORE, "readwrite");
+        tx.objectStore(VOICE_STORE).put({ key, dataUrl, updatedAt: Date.now() });
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      myVoiceMap[key] = dataUrl;
+    }
+
+    async function deleteMyVoice(idx) {
+      const q = deck[idx];
+      if (!q) return;
+      const key = voiceKey(q.item.th);
+      try {
+        const db = await openVoiceDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(VOICE_STORE, "readwrite");
+          tx.objectStore(VOICE_STORE).delete(key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {}
+      delete myVoiceMap[key];
+      renderQueuePreview();
+    }
+
+    function stopMicStream() {
+      if (activeMicStream) {
+        activeMicStream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+        activeMicStream = null;
+      }
+    }
+
+    async function toggleRecordVoice(idx) {
+      if (activeRecIdx === idx) {
+        if (activeRecorder && activeRecorder.state !== "inactive") {
+          try { activeRecorder.stop(); } catch {}
+        }
+        return;
+      }
+      if (activeRecorder && activeRecorder.state !== "inactive") {
+        try { activeRecorder.stop(); } catch {}
+      }
+      stopMicStream();
+
+      const q = deck[idx];
+      if (!q) return;
+      const key = voiceKey(q.item.th);
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("เบราว์เซอร์นี้ไม่รองรับการอัดเสียง กรุณาเปิดผ่าน Google Chrome ครับ");
+        return;
+      }
+
+      try {
+        activeMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      } catch {
+        try {
+          activeMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (err) {
+          alert("เปิดไมโครโฟนไม่ได้: กรุณากดอนุญาตไมโครโฟน (Allow) ที่แถบด้านบนของ Chrome ครับ");
+          return;
+        }
+      }
+
+      const mimes = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+      const mime = mimes.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+      try {
+        activeRecorder = mime ? new MediaRecorder(activeMicStream, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(activeMicStream);
+      } catch {
+        activeRecorder = new MediaRecorder(activeMicStream);
+      }
+
+      const buf = [];
+      activeRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) buf.push(e.data); };
+      activeRecorder.onstop = async () => {
+        const blob = new Blob(buf, { type: activeRecorder.mimeType || mime || "audio/webm" });
+        stopMicStream();
+        activeRecIdx = -1;
+        activeRecorder = null;
+        if (blob.size > 100) {
+          await saveMyVoice(key, blob);
+          sfxCorrect();
+        }
+        renderQueuePreview();
+      };
+
+      activeRecIdx = idx;
+      try { activeRecorder.start(150); } catch { activeRecorder.start(); }
+      renderQueuePreview();
+    }
+
+    function previewMyVoice(idx) {
+      const q = deck[idx];
+      if (!q) return;
+      const dataUrl = myVoiceMap[voiceKey(q.item.th)];
+      if (!dataUrl) return;
+      if (currentAudio) { try { currentAudio.pause(); } catch {} currentAudio = null; }
+      currentAudio = new Audio(dataUrl);
+      currentAudio.onended = () => { currentAudio = null; };
+      currentAudio.play().catch(() => {});
+    }
+
     function getAudioCtx() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
@@ -842,6 +1114,22 @@
         const apiLang = lang === "th" ? "th" : "my";
         const cleanText = String(text || "").replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, "").replace(/\([^)]*\)/g, "").trim();
         if (!cleanText) return finish();
+
+        // Use user's own recorded voice for Thai if available and enabled!
+        const useOwn = document.getElementById("useMyVoiceChk")?.checked !== false;
+        if (apiLang === "th" && useOwn && myVoiceMap[cleanText]) {
+          try {
+            currentAudio = new Audio(myVoiceMap[cleanText]);
+            currentAudio.playbackRate = rate;
+            currentAudio.onended = () => { currentAudio = null; finish(); };
+            currentAudio.onerror = () => { currentAudio = null; finish(); };
+            await currentAudio.play();
+            return;
+          } catch {
+            currentAudio = null;
+          }
+        }
+
         try {
           const res = await fetch(`/api/tts?lang=${apiLang}&text=${encodeURIComponent(cleanText)}`);
           if (!res.ok) throw new Error("tts fail");
@@ -988,8 +1276,31 @@
 
     function renderQueuePreview() {
       const box = document.getElementById("queuePreview");
-      box.innerHTML = `<div style="font-weight:800;margin-bottom:4px;color:#0f172a;">📋 คำถามที่จะเล่นในคลิปนี้ (${deck.length} ข้อ):</div>` +
-        deck.map((q, i) => `<div class="queue-item"><span>${i + 1}. <strong>${q.item.th}</strong></span><span class="mm" style="color:#0f766e;">${q.item.mm}</span></div>`).join("");
+      const recCount = deck.filter((q) => myVoiceMap[voiceKey(q.item.th)]).length;
+      box.innerHTML = `<div style="font-weight:800;margin-bottom:6px;color:#0f172a;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+          <span>📋 คำถามที่จะเล่น (${deck.length} ข้อ)</span>
+          <span style="color:#be185d;">🎙️ อัดเสียงเองแล้ว ${recCount}/${deck.length} ข้อ</span>
+        </div>` +
+        deck.map((q, i) => {
+          const k = voiceKey(q.item.th);
+          const hasVoice = Boolean(myVoiceMap[k]);
+          const isRec = activeRecIdx === i;
+          return `
+            <div class="queue-item">
+              <div class="queue-top">
+                <span>${i + 1}. <strong>${q.item.th}</strong></span>
+                <span class="mm" style="color:#0f766e;">${q.item.mm}</span>
+              </div>
+              <div class="queue-rec-row">
+                <button type="button" class="mini-btn ${isRec ? "recording" : "rec"}" onclick="toggleRecordVoice(${i})">
+                  ${isRec ? "⏹️ หยุดอัด" : hasVoice ? "🎙️ อัดใหม่" : "🎙️ อัดเสียงตัวเอง"}
+                </button>
+                ${hasVoice ? `<button type="button" class="mini-btn play" onclick="previewMyVoice(${i})">▶️ ฟังเสียงที่อัด</button>` : ""}
+                ${hasVoice ? `<button type="button" class="mini-btn del" onclick="deleteMyVoice(${i})">🗑️ ลบ</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
     }
 
     function renderQuestion(idx, revealed) {
@@ -1032,8 +1343,16 @@
             <div style="flex:1; min-width:0;">
               <div class="choice-text ${direction === "th2mm" ? "mm" : ""}">${mainTxt}</div>
               ${subTxt ? `<div class="choice-pron ${direction === "mm2th" ? "mm" : ""}">${subTxt}</div>` : ""}
-            </div>
-          </div>
+              <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="useMyVoiceChk" checked style="width:18px;height:18px;accent-color:#ec4899;" />
+          <span>🎙️ ใช้เสียงที่ฉันอัดเอง แทนเสียง AI ภาษาไทย (ถ้ามี)</span>
+        </label>
+      </div>
         `;
       }).join("");
 
@@ -1203,6 +1522,7 @@
 
     initCategories();
     buildDeck();
+    loadMyVoices();
   </script>
 </body>
 </html>
