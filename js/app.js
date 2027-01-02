@@ -129,6 +129,87 @@
     return Array.isArray(window.SPEAKING_LESSONS_PACK) ? window.SPEAKING_LESSONS_PACK : [];
   }
 
+  function getCustomCategories() {
+    return Array.isArray(window.CUSTOM_VOCAB_CATEGORIES) ? window.CUSTOM_VOCAB_CATEGORIES : [];
+  }
+
+  function buildCategoryShareUrl(catId) {
+    const base =
+      /^https?:\/\//i.test(window.location.origin)
+        ? `${window.location.origin}${window.location.pathname}`
+        : "https://burmesevocab-game.vercel.app/";
+    return `${base}?cat=${encodeURIComponent(catId)}`;
+  }
+
+  function showShareToast(message) {
+    let el = document.getElementById("shareCopyToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "shareCopyToast";
+      el.style.cssText =
+        "position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9999;background:#0f172a;color:#fef08a;border:2px solid #facc15;border-radius:999px;padding:10px 20px;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,0.35);max-width:92vw;text-align:center;transition:opacity 0.25s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.style.opacity = "1";
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => {
+      el.style.opacity = "0";
+    }, 2600);
+  }
+
+  function copyCategoryLink(catId) {
+    const url = buildCategoryShareUrl(catId);
+    const done = () => {
+      showShareToast("✅ คัดลอกลิงก์แล้ว! นำไปวางแชร์ใน Facebook ได้เลย");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopyText(url, done));
+    } else {
+      fallbackCopyText(url, done);
+    }
+  }
+
+  function fallbackCopyText(text, onSuccess) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) {
+        onSuccess();
+      } else {
+        window.prompt("คัดลอกลิงก์นี้ไปวางใน Facebook ได้เลยครับ:", text);
+      }
+    } catch {
+      window.prompt("คัดลอกลิงก์นี้ไปวางใน Facebook ได้เลยครับ:", text);
+    }
+  }
+
+  function checkAutoStartCategoryFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      let catId = params.get("cat") || "";
+      if (!catId && window.location.hash) {
+        const hm = window.location.hash.match(/cat=([A-Za-z0-9_\-]+)/);
+        if (hm) catId = hm[1];
+      }
+      if (!catId) return false;
+      const found = getCustomCategories().find((c) => c.id === catId);
+      if (!found || !Array.isArray(found.items) || found.items.length === 0) return false;
+      state.homeTab = "special";
+      startCustomQuiz(`${found.icon} ${found.title}`, found.items, found.id);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   let questionTimerInterval = null;
   let autoNextLevelTimer = null;
 
@@ -370,7 +451,7 @@
     }));
   }
 
-  function startCustomQuiz(title, items) {
+  function startCustomQuiz(title, items, customCatId) {
     if (!Array.isArray(items) || items.length === 0) return;
     stopAutoNextLevel();
     window.SoundFX.ensureBgm();
@@ -386,6 +467,7 @@
       mode: "custom",
       levelNum: null,
       title,
+      customCatId: customCatId || "",
       customItems: pool,
       questions,
       currentIndex: 0,
@@ -793,6 +875,62 @@
         .join("");
 
       tabBodyHtml = worldChips + worldsHtml;
+    } else if (state.homeTab === "special") {
+      const customCats = getCustomCategories();
+      tabBodyHtml = customCats
+        .map((cat) => {
+          const shareUrl = buildCategoryShareUrl(cat.id);
+          const itemRows = (cat.items || [])
+            .map(
+              (it, idx) => `
+              <div class="missed-item" style="background:#ffffff;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="recap-no">${idx + 1}</span>
+                  <button type="button" class="btn btn-sm btn-sky speak-mini-btn" data-action="speak-word" data-mm="${escapeHtml(it.mm)}" title="ฟังเสียงภาษาพม่า">
+                    🔊
+                  </button>
+                  <div>
+                    <div style="font-size:15.5px; font-weight:900; color:#0f172a;">${escapeHtml(it.th)}</div>
+                    <div class="myanmar-text" style="font-size:18px; font-weight:800; color:#1e293b;">${escapeHtml(it.mm)}</div>
+                    <div style="font-size:12.5px; font-weight:800; color:#1e40af;">🗣️ ${escapeHtml(thaiPron(it.mm, it.pron))}</div>
+                  </div>
+                </div>
+              </div>`
+            )
+            .join("");
+
+          return `
+            <div class="card card-yellow" style="margin-bottom:16px;">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+                <div>
+                  <h3 style="margin:0; font-size:20px; font-weight:900;">${escapeHtml(cat.icon)} ${escapeHtml(cat.title)} (${(cat.items || []).length} ข้อ)</h3>
+                  <p style="margin:4px 0 0; font-size:13px; font-weight:700; color:#334155;">${escapeHtml(cat.desc || "")}</p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-mint" data-action="play-custom-cat" data-id="${escapeHtml(cat.id)}">
+                    ▶️ เล่นทายครบ ${(cat.items || []).length} ข้อ
+                  </button>
+                  <button type="button" class="btn btn-sky" data-action="copy-cat-link" data-id="${escapeHtml(cat.id)}">
+                    📋 ก๊อปปี้ลิงก์แชร์ Facebook
+                  </button>
+                </div>
+              </div>
+
+              <div style="background:#ffffff; border:2px solid #cbd5e1; border-radius:12px; padding:9px 12px; margin-bottom:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:12.5px; font-weight:900; color:#0f172a;">🔗 ลิงก์เปิดเล่นตรงหมวดนี้:</span>
+                <input type="text" readonly value="${escapeHtml(shareUrl)}" onclick="this.select()" style="flex:1; min-width:210px; border:1px solid #cbd5e1; border-radius:8px; padding:5px 9px; font-size:12.5px; font-weight:700; color:#1e40af; background:#f8fafc;" />
+              </div>
+
+              <div style="font-size:13.5px; font-weight:900; color:#0f172a; margin-bottom:8px;">
+                📚 รายการคำศัพท์ทั้งหมดในหมวดนี้ (${(cat.items || []).length} ข้อ) — กด 🔊 ฟังเสียงพม่าได้ทุกข้อ:
+              </div>
+              <div style="display:grid; gap:7px; max-height:460px; overflow-y:auto; padding-right:4px;">
+                ${itemRows}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
     } else if (state.homeTab === "diary") {
       const imported = state.importedEssays || [];
       const allDiaryWords = [];
@@ -1084,6 +1222,9 @@
         <button type="button" class="nav-tab ${state.homeTab === "map" ? "active" : ""}" data-action="set-tab" data-tab="map">
           🗺️ แผนที่ 200 ด่าน
         </button>
+        <button type="button" class="nav-tab ${state.homeTab === "special" ? "active" : ""}" data-action="set-tab" data-tab="special">
+          ⭐ หมวดพิเศษ (${getCustomCategories().reduce((s, c) => s + (c.items?.length || 0), 0)})
+        </button>
         <button type="button" class="nav-tab ${state.homeTab === "diary" ? "active" : ""}" data-action="set-tab" data-tab="diary">
           📓 เรียงความ &amp; บทอ่าน (${(state.importedEssays || []).reduce((s, e) => s + (e.items?.length || 0), 0) + getSpeakingPack().reduce((s, l) => s + (l.items?.length || 0), 0)})
         </button>
@@ -1185,9 +1326,13 @@
             <span class="quiz-pill">${escapeHtml(qz.title)}</span>
             <span class="quiz-pill cat-pill">🏷️ ${escapeHtml(current.word.cat)}</span>
           </div>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span class="quiz-pill">ข้อที่ ${qz.currentIndex + 1} / ${total}</span>
             <span class="quiz-pill score-pill">⭐ คะแนน ${qz.score}</span>
+            ${qz.customCatId
+        ? `<button type="button" class="btn btn-sm btn-sky" data-action="copy-cat-link" data-id="${escapeHtml(qz.customCatId)}" title="คัดลอกลิงก์ไปแชร์บน Facebook">📋 แชร์ลิงก์</button>`
+        : ""
+      }
           </div>
         </div>
 
@@ -1389,7 +1534,7 @@
             ${isLevelMode
         ? `<button type="button" class="btn btn-lg btn-yellow" data-action="play-level" data-level="${qz.levelNum}">🔄 เล่นด่านที่ ${qz.levelNum} อีกครั้ง</button>`
         : qz.mode === "custom"
-          ? `<button type="button" class="btn btn-lg btn-yellow" data-action="replay-custom">🔄 เล่นชุดนี้อีกครั้ง</button>`
+          ? `<button type="button" class="btn btn-lg btn-yellow" data-action="replay-custom">🔄 เล่นชุดนี้อีกครั้ง</button>${qz.customCatId ? `<button type="button" class="btn btn-lg btn-sky" data-action="copy-cat-link" data-id="${escapeHtml(qz.customCatId)}">📋 ก๊อปปี้ลิงก์แชร์ Facebook</button>` : ""}`
           : (state.player.mistakes || []).length > 0
             ? `<button type="button" class="btn btn-lg btn-pink" data-action="play-review">📝 ทบทวนคำผิดต่อ</button>`
             : ""
@@ -1818,9 +1963,19 @@
       const id = btn.getAttribute("data-id");
       const found = getSpeakingPack().find((ls) => ls.id === id);
       if (found) startCustomQuiz(`${found.icon} ${found.title}`, found.items || []);
+    } else if (action === "play-custom-cat") {
+      const id = btn.getAttribute("data-id");
+      const found = getCustomCategories().find((c) => c.id === id);
+      if (found && (found.items || []).length > 0) {
+        startCustomQuiz(`${found.icon} ${found.title}`, found.items, found.id);
+      }
+    } else if (action === "copy-cat-link") {
+      window.SoundFX.pop();
+      const id = btn.getAttribute("data-id");
+      if (id) copyCategoryLink(id);
     } else if (action === "replay-custom") {
       if (state.quiz && state.quiz.customItems) {
-        startCustomQuiz(state.quiz.title, state.quiz.customItems);
+        startCustomQuiz(state.quiz.title, state.quiz.customItems, state.quiz.customCatId);
       }
     } else if (action === "choose-option") {
       const idx = Number(btn.getAttribute("data-index"));
@@ -1908,11 +2063,15 @@
     render();
   });
 
-  // Boot: show Welcome / Player Name Entry screen first if player hasn't entered a name yet
+  // Boot: support direct ?cat=<id> share links (e.g. from Facebook), diary import, or normal Welcome/Home flow
   window.addEventListener("DOMContentLoaded", () => {
     state.player = window.PlayerStorage.getActivePlayer();
     state.importedEssays = loadImportedEssays();
     const justImported = checkImportDiaryFromHash();
+    const autoStartedCat = !justImported && checkAutoStartCategoryFromUrl();
+    if (autoStartedCat) {
+      return;
+    }
     if (!state.player.hasNamed && !justImported) {
       state.view = "welcome";
     } else {
